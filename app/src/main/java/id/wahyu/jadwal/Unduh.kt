@@ -8,9 +8,11 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.concurrent.thread
 
 // Sumber: api.myquran.com (layanan komunitas, mengambil data Bimas Islam Kemenag)
@@ -21,32 +23,58 @@ private fun ambil(alamat: String): JSONObject {
     c.connectTimeout = 10000
     c.readTimeout = 10000
     try {
+        val kode = c.responseCode
+        if (kode !in 200..299) throw IOException("HTTP $kode")
         return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
     } finally {
         c.disconnect()
     }
 }
 
-// Unduh jadwal Kota Malang 31 hari ke depan. Gagal = lempar error, simpanan lama tidak diubah.
+// Unduh jadwal kota aktif untuk 31 hari ke depan menggunakan endpoint bulanan (cukup 1-2 request).
+// Gagal = lempar error, simpanan lama tidak diubah.
 fun unduhJadwal(context: Context): Int {
-    val kota = ambil("$API/kota/semua").getJSONArray("data")
-    val id = (0 until kota.length()).map { kota.getJSONObject(it) }
-        .first { it.getString("lokasi").trim().equals("KOTA MALANG", true) }.getString("id")
+    val pref = context.getSharedPreferences("w", 0)
+    val kotaDipilih = kotaAktif(pref).nama
+    var id = pref.getString("kota_id", null)?.takeIf {
+        pref.getString("kota_id_untuk", null).equals(kotaDipilih, true)
+    }
+    if (id.isNullOrBlank()) {
+        val daftar = ambil("$API/kota/semua").getJSONArray("data")
+        id = (0 until daftar.length()).map { daftar.getJSONObject(it) }
+            .firstOrNull { it.getString("lokasi").trim().equals(kotaDipilih, true) }
+            ?.getString("id")
+            ?: throw IOException("Kota tidak ditemukan: $kotaDipilih")
+        pref.edit().putString("kota_id", id).putString("kota_id_untuk", kotaDipilih).apply()
+    }
+
     val nama = arrayOf("subuh", "dhuha", "dzuhur", "ashar", "maghrib", "isya", "imsak")
     val hariIni = LocalDate.now()
-    val baris = (0L..30L).map { n ->
-        val t = hariIni.plusDays(n)
-        val j = ambil("$API/jadwal/$id/${t.year}/${t.monthValue}/${t.dayOfMonth}")
-            .getJSONObject("data").getJSONObject("jadwal")
-        "$t|" + nama.joinToString("|") { j.optString(it) }
+    val akhir = hariIni.plusDays(30)
+    val bulanUnik = listOf(YearMonth.from(hariIni), YearMonth.from(akhir)).distinct()
+
+    val baris = mutableListOf<String>()
+    for (ym in bulanUnik) {
+        val jadwalBulan = ambil("$API/jadwal/$id/${ym.year}/${ym.monthValue}")
+            .getJSONObject("data").getJSONArray("jadwal")
+        for (i in 0 until jadwalBulan.length()) {
+            val j = jadwalBulan.getJSONObject(i)
+            val tglStr = j.optString("date").trim()
+            val tgl = runCatching { LocalDate.parse(tglStr) }.getOrNull() ?: continue
+            if (!tgl.isBefore(hariIni) && !tgl.isAfter(akhir)) {
+                baris.add("$tgl|" + nama.joinToString("|") { j.optString(it) })
+            }
+        }
     }
-    context.getSharedPreferences("w", 0).edit().putString("online", baris.joinToString("\n")).apply()
+    if (baris.isEmpty()) throw IOException("Data jadwal kosong")
+    pref.edit().putString("online", baris.joinToString("\n")).apply()
     return baris.size
 }
 
 fun segarkanWidget(context: Context) {
     val m = AppWidgetManager.getInstance(context)
-    JadwalWidget().onUpdate(context, m, m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)))
+    val ids = m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java))
+    if (ids.isNotEmpty()) JadwalWidget().onUpdate(context, m, ids)
 }
 
 // Berjalan tiap 12 jam saat ada internet. Mengunduh hanya bila simpanan tinggal kurang dari 7 hari.
@@ -59,7 +87,7 @@ class UnduhJob : JobService() {
                 try {
                     unduhJadwal(this)
                     segarkanWidget(this)
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     // Tetap pakai hitungan sendiri, dicoba lagi pada putaran berikutnya
                 }
             }
@@ -71,12 +99,21 @@ class UnduhJob : JobService() {
     override fun onStopJob(params: JobParameters) = false
 
     companion object {
+        private const val JOB_ID = 1
+
         fun pasang(context: Context) {
             val s = context.getSystemService(JobScheduler::class.java)
-            if (s.getPendingJob(1) != null) return
-            s.schedule(JobInfo.Builder(1, ComponentName(context, UnduhJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(12 * 60 * 60 * 1000L).build())
+            if (s.getPendingJob(JOB_ID) != null) return
+            s.schedule(
+                JobInfo.Builder(JOB_ID, ComponentName(context, UnduhJob::class.java))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(12 * 60 * 60 * 1000L)
+                    .build()
+            )
+        }
+
+        fun batal(context: Context) {
+            context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
         }
     }
 }

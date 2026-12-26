@@ -1,15 +1,12 @@
 package id.wahyu.jadwal
 
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.widget.RemoteViews
 import java.time.LocalDate
-import java.time.chrono.HijrahDate
-import java.time.temporal.ChronoField
 
 // Format tiap baris: KATEGORI|SUMBER|ISI|PESAN
 val HADITS = """
@@ -52,26 +49,80 @@ SUNNAH|HR. Bukhari No. 2311|Bacalah Ayat Kursi ketika hendak tidur, engkau akan 
 SUNNAH|HR. Tirmidzi No. 1956|Senyummu kepada saudaramu adalah sedekah.|Senyum - Sambut murid dan rekan dengan senyum.
 """.trim()
 
-val SUNNAH = listOf("2 rakaat sebelum Subuh (Muslim 725)", "Dhuha 2 rakaat (Muslim 720)", "Rawatib 12 rakaat (Muslim 728)",
-    "Istighfar 100x (Muslim 2702)", "Witir penutup malam (Bukhari 998)", "Ayat Kursi sebelum tidur (Bukhari 2311)")
+val SUNNAH = listOf(
+    "2 rakaat sebelum Subuh (Muslim 725)", "Dhuha 2 rakaat (Muslim 720)", "Rawatib 12 rakaat (Muslim 728)",
+    "Istighfar 100x (Muslim 2702)", "Witir penutup malam (Bukhari 998)", "Ayat Kursi sebelum tidur (Bukhari 2311)"
+)
+
+// Bersihkan key checklist sunnah yang lebih dari 30 hari, simpan ringkasannya lebih dulu sebagai riwayat
+fun bersihkanChecklistLama(pref: SharedPreferences, hariIni: LocalDate) {
+    val lastClean = pref.getString("last_clean", "")
+    if (lastClean == hariIni.toString()) return
+    val batas = hariIni.minusDays(30)
+    val polaCek = Regex("""^(\d{4}-\d{2}-\d{2})-cek(\d)$""")
+    val hitungPerTanggal = mutableMapOf<String, Int>()
+    val hapus = mutableListOf<String>()
+    for ((k, v) in pref.all) {
+        val m = polaCek.find(k) ?: continue
+        val tglStr = m.groupValues[1]
+        val tgl = runCatching { LocalDate.parse(tglStr) }.getOrNull() ?: continue
+        if (tgl.isBefore(batas)) {
+            if (v == true) hitungPerTanggal[tglStr] = (hitungPerTanggal[tglStr] ?: 0) + 1
+            hapus.add(k)
+        }
+    }
+    val e = pref.edit().putString("last_clean", hariIni.toString())
+    hitungPerTanggal.forEach { (tglStr, jml) -> e.putInt("riwayat_$tglStr", jml) }
+    hapus.forEach { e.remove(it) }
+    // Buang riwayat yang lebih tua dari 90 hari agar SharedPreferences tetap ramping
+    val batasRiwayat = hariIni.minusDays(90)
+    pref.all.keys.filter { it.startsWith("riwayat_") }.forEach { k ->
+        val tgl = runCatching { LocalDate.parse(k.removePrefix("riwayat_")) }.getOrNull()
+        if (tgl != null && tgl.isBefore(batasRiwayat)) e.remove(k)
+    }
+    e.apply()
+}
+
+fun ringkasanSunnah7Hari(pref: SharedPreferences, hariIni: LocalDate): Int {
+    var total = 0
+    for (i in 0L..6L) {
+        val tgl = hariIni.minusDays(i).toString()
+        val dariCek = (0..5).count { pref.getBoolean("$tgl-cek$it", false) }
+        total += maxOf(dariCek, pref.getInt("riwayat_$tgl", 0))
+    }
+    return total
+}
 
 class SunnahWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val d = context.getSharedPreferences("w", 0)
         val a = intent.action.orEmpty()
-        if (a == "prev" || a == "next") d.edit().putInt("h", d.getInt("h", 0) + if (a == "next") 1 else -1).apply()
-        else if (a.startsWith("cek")) {
-            val key = "${LocalDate.now()}-$a"
+        if (a == "prev" || a == "next") {
+            d.edit().putInt("h", d.getInt("h", 0) + if (a == "next") 1 else -1).apply()
+        } else if (a.startsWith("cek")) {
+            val today = LocalDate.now().toString()
+            val key = "$today-$a"
             d.edit().putBoolean(key, !d.getBoolean(key, false)).apply()
+            val jml = (0..5).count { d.getBoolean("$today-cek$it", false) }
+            d.edit().putInt("riwayat_$today", jml).apply()
         } else return super.onReceive(context, intent)
-        val m = AppWidgetManager.getInstance(context)
-        JadwalWidget().onUpdate(context, m, m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)))
+        segarkanWidget(context)
     }
 
-    fun isi(context: Context, v: RemoteViews) {
-        val d = context.getSharedPreferences("w", 0)
-        fun klik(id: Int, kode: Int, aksi: String) = v.setOnClickPendingIntent(id, PendingIntent.getBroadcast(context, kode,
-            Intent(context, SunnahWidget::class.java).setAction(aksi), PendingIntent.FLAG_IMMUTABLE))
+    fun isi(
+        context: Context,
+        v: RemoteViews,
+        today: LocalDate = LocalDate.now(),
+        d: SharedPreferences = context.getSharedPreferences("w", 0)
+    ) {
+        bersihkanChecklistLama(d, today)
+        fun klik(id: Int, kode: Int, aksi: String) = v.setOnClickPendingIntent(
+            id,
+            PendingIntent.getBroadcast(
+                context, kode, Intent(context, SunnahWidget::class.java).setAction(aksi),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
 
         val list = d.getString("kutipan", HADITS).orEmpty().lines().filter { it.isNotBlank() }.ifEmpty { HADITS.lines() }
         val n = d.getInt("h", 0).mod(list.size)
@@ -83,27 +134,24 @@ class SunnahWidget : AppWidgetProvider() {
 
         var selesai = 0
         intArrayOf(R.id.s0, R.id.s1, R.id.s2, R.id.s3, R.id.s4, R.id.s5).forEachIndexed { i, id ->
-            val ok = d.getBoolean("${LocalDate.now()}-cek$i", false)
+            val ok = d.getBoolean("$today-cek$i", false)
             if (ok) selesai++
             v.setTextViewText(id, "${if (ok) "✓" else "◇"}  ${SUNNAH[i]}")
             v.setTextColor(id, if (ok) 0xFF5EEAD4.toInt() else 0xFFFFFFFF.toInt())
             klik(id, 20 + i, "cek$i")
         }
-        v.setTextViewText(R.id.judulcek, "Sunnah hari ini  •  $selesai dari 6 selesai")
+        val total7 = ringkasanSunnah7Hari(d, today)
+        v.setTextViewText(R.id.judulcek, "Sunnah hari ini  •  $selesai/6  (7 hr: $total7/42)")
 
         val hari = arrayOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
         val bulan = arrayOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
-        val puasa = (1L..200L).mapNotNull { off ->
-            val t = LocalDate.now().plusDays(off)
-            val h = HijrahDate.from(t.plusDays(d.getInt("hijri", 0).toLong()))
-            val tgl = h.get(ChronoField.DAY_OF_MONTH)
-            val bln = h.get(ChronoField.MONTH_OF_YEAR)
-            val sk = t.dayOfWeek.value == 1 || t.dayOfWeek.value == 4
-            val bidh = tgl in 13..15
+        val koreksi = d.getInt("hijri", 0).toLong()
+        val puasa = (0L..200L).mapNotNull { off ->
+            val t = today.plusDays(off)
+            val label = labelPuasaSunnah(t, koreksi) ?: return@mapNotNull null
             val nh = hari[t.dayOfWeek.value - 1]
-            if (bln == 9 || (bln == 10 && tgl == 1) || (bln == 12 && tgl in 10..13) || !(sk || bidh)) null
-            else (if (sk && bidh) "$nh + Ayyamul Bidh $tgl*" else if (bidh) "Ayyamul Bidh $tgl*" else "Puasa $nh") to
-                "$nh, ${t.dayOfMonth} ${bulan[t.monthValue - 1]}"
+            val prefix = if (off == 0L) "★ " else ""
+            "$prefix$label" to "$nh, ${t.dayOfMonth} ${bulan[t.monthValue - 1]}"
         }.take(9)
         v.setTextViewText(R.id.pnama, puasa.joinToString("\n") { it.first })
         v.setTextViewText(R.id.ptgl, puasa.joinToString("\n") { it.second })

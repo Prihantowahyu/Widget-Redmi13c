@@ -1,93 +1,318 @@
 package id.wahyu.jadwal
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.os.Bundle
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
-import android.graphics.ImageDecoder
-import android.widget.Toast
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.text.InputType
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.io.File
+import java.lang.ref.WeakReference
+import java.time.LocalDate
+import java.util.Calendar
+import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
     private lateinit var isi: EditText
+    private lateinit var had: EditText
+    private lateinit var kolom: List<EditText>
+    private lateinit var tvStat: TextView
+    private var level = 1
+    private var koreksi = 0
+    private var modeTasbih = 0
+    private lateinit var kotaDipilih: KotaSholat
+    private lateinit var cbSholat: CheckBox
+    private lateinit var cbJadwal: CheckBox
+    private lateinit var cbDeadline: CheckBox
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pref = getSharedPreferences("w", 0)
-        isi = EditText(this).apply { setText(pref.getString("note", AWAL)); minLines = 6 }
-        val tombol = Button(this).apply { text = "Simpan & pasang widget" }
-        val nama = arrayOf("Bening", "Sedang", "Pekat")
-        var level = pref.getInt("bg", 1)
-        val pilih = Button(this).apply { text = "Transparansi: ${nama[level]}" }
-        pilih.setOnClickListener { level = (level + 1) % 3; pilih.text = "Transparansi: ${nama[level]}" }
-        var koreksi = pref.getInt("hijri", 0)
-        fun teksKoreksi() = "Koreksi Hijriah: ${if (koreksi > 0) "+$koreksi" else "$koreksi"} hari"
-        val hijri = Button(this).apply { text = teksKoreksi() }
-        hijri.setOnClickListener { koreksi = if (koreksi >= 1) -1 else koreksi + 1; hijri.text = teksKoreksi() }
-        val kolom = arrayOf("NIM", "KEY", "PRODI", "TELP").map { label ->
-            EditText(this).apply { hint = label; setText(pref.getString(label, if (label == "TELP") TELP else "")) }
+        level = pref.getInt("bg", 1).coerceIn(0, 2)
+        koreksi = pref.getInt("hijri", 0)
+        modeTasbih = pref.getInt("tasbih_mode", 0).coerceIn(0, NAMA_MODE_TASBIH.lastIndex)
+        kotaDipilih = kotaAktif(pref)
+
+        kolom = arrayOf("NIM", "KEY", "PRODI", "TELP").map { label ->
+            EditText(this).apply {
+                hint = label
+                setText(pref.getString(label, if (label == "TELP") TELP else ""))
+                when (label) {
+                    "KEY" -> inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    "TELP" -> inputType = InputType.TYPE_CLASS_PHONE
+                    "NIM" -> inputType = InputType.TYPE_CLASS_TEXT
+                }
+            }
         }
-        val had = EditText(this).apply { setText(pref.getString("kutipan", HADITS)); maxLines = 6 }
-        setContentView(android.widget.ScrollView(this).apply { addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(32, 64, 32, 32)
-            kolom.forEach { addView(it) }
-            addView(isi); addView(pilih); addView(hijri)
+
+        isi = EditText(this).apply {
+            hint = "Deadline & catatan (contoh: 26/12 Presentasi...)"
+            setText(pref.getString("note", AWAL))
+            minLines = 5
+        }
+        had = EditText(this).apply {
+            hint = "Kutipan (KATEGORI|SUMBER|ISI|PESAN)"
+            setText(pref.getString("kutipan", HADITS))
+            maxLines = 6
+        }
+
+        val namaBg = arrayOf("Bening", "Sedang", "Pekat")
+        val pilihBg = Button(this).apply { text = "Transparansi: ${namaBg[level]}" }
+        pilihBg.setOnClickListener {
+            level = (level + 1) % 3
+            pilihBg.text = "Transparansi: ${namaBg[level]}"
+        }
+
+        fun teksKoreksi() = "Koreksi Hijriah: ${if (koreksi > 0) "+$koreksi" else "$koreksi"} hari"
+        val btnHijri = Button(this).apply { text = teksKoreksi() }
+        btnHijri.setOnClickListener {
+            koreksi = if (koreksi >= 1) -1 else koreksi + 1
+            btnHijri.text = teksKoreksi()
+        }
+
+        val btnKota = Button(this).apply { text = "Kota Sholat: ${kotaDipilih.nama}" }
+        btnKota.setOnClickListener {
+            val namaKota = DAFTAR_KOTA.map { it.nama }.toTypedArray()
+            val idxAwal = DAFTAR_KOTA.indexOfFirst { it.nama.equals(kotaDipilih.nama, true) }.coerceAtLeast(0)
+            AlertDialog.Builder(this)
+                .setTitle("Pilih Kota Jadwal Sholat")
+                .setSingleChoiceItems(namaKota, idxAwal) { dialog, which ->
+                    val baru = DAFTAR_KOTA[which]
+                    val berubah = !baru.nama.equals(kotaDipilih.nama, true)
+                    kotaDipilih = baru
+                    btnKota.text = "Kota Sholat: ${kotaDipilih.nama}"
+                    if (berubah) {
+                        pref.edit()
+                            .putString("kota_nama", baru.nama)
+                            .putString("kota_lat", baru.lat.toString())
+                            .putString("kota_lon", baru.lon.toString())
+                            .putString("kota_tz", baru.tz.toString())
+                            .remove("kota_id")
+                            .remove("kota_id_untuk")
+                            .remove("online")
+                            .apply()
+                        Toast.makeText(this, "Kota diubah. Tekan Unduh untuk jadwal Kemenag.", Toast.LENGTH_SHORT).show()
+                    }
+                    dialog.dismiss()
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
+
+        val btnModeTasbih = Button(this).apply { text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}" }
+        btnModeTasbih.setOnClickListener {
+            modeTasbih = (modeTasbih + 1) % NAMA_MODE_TASBIH.size
+            btnModeTasbih.text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}"
+        }
+
+        cbSholat = CheckBox(this).apply {
+            text = "Pengingat 10 menit sebelum sholat"
+            isChecked = pref.getBoolean("ingat_sholat", false)
+            setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
+        }
+        cbJadwal = CheckBox(this).apply {
+            text = "Pengingat 15 menit sebelum jadwal"
+            isChecked = pref.getBoolean("ingat_jadwal", false)
+            setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
+        }
+        cbDeadline = CheckBox(this).apply {
+            text = "Pengingat H-1 deadline (07:00)"
+            isChecked = pref.getBoolean("ingat_deadline", false)
+            setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
+        }
+
+        val btnTambahTugas = Button(this).apply {
+            text = "+ Tambah tugas cepat"
+            setOnClickListener { dialogTambahTugas() }
+        }
+
+        val btnFoto = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             addView(Button(this@MainActivity).apply {
                 text = "Pilih foto"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
-                    startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 1)
+                    startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_FOTO)
                 }
             })
-            addView(tombol)
             addView(Button(this@MainActivity).apply {
-                text = "Unduh jadwal sholat Kemenag"
-                setOnClickListener { unduhSekarang(this) }
+                text = "Hapus foto"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    File(filesDir, "foto.png").delete()
+                    segarkanWidget(this@MainActivity)
+                    Toast.makeText(this@MainActivity, "Foto dihapus", Toast.LENGTH_SHORT).show()
+                }
             })
-            arrayOf("Impor jadwal (.txt)" to 2, "Impor tugas (.txt)" to 3).forEach { (judul, kode) ->
+        }
+
+        val tombolSimpan = Button(this).apply {
+            text = "Simpan & pasang widget"
+            setOnClickListener { simpanSemua(pasangWidget = true) }
+        }
+
+        tvStat = TextView(this).apply {
+            setPadding(8, 24, 8, 8)
+            textSize = 14f
+        }
+        perbaruiStatistik()
+
+        setContentView(ScrollView(this).apply {
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(32, 48, 32, 48)
+                kolom.forEach { addView(it) }
+                addView(isi)
+                addView(btnTambahTugas)
+                addView(pilihBg)
+                addView(btnHijri)
+                addView(btnKota)
+                addView(btnModeTasbih)
+                addView(cbSholat)
+                addView(cbJadwal)
+                addView(cbDeadline)
+                addView(btnFoto)
+                addView(tombolSimpan)
                 addView(Button(this@MainActivity).apply {
-                    text = judul
-                    setOnClickListener {
-                        startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), kode)
-                    }
+                    text = "Unduh jadwal sholat Kemenag"
+                    setOnClickListener { unduhSekarang(this) }
                 })
-            }
-            addView(had)
-            addView(Button(this@MainActivity).apply {
-                text = "Simpan kutipan"
-                setOnClickListener {
-                    pref.edit().putString("kutipan", had.text.toString()).apply()
-                    val m = AppWidgetManager.getInstance(this@MainActivity)
-                    JadwalWidget().onUpdate(this@MainActivity, m,
-                        m.getAppWidgetIds(ComponentName(this@MainActivity, JadwalWidget::class.java)))
+                arrayOf("Impor jadwal (.txt)" to REQ_JADWAL, "Impor tugas (.txt)" to REQ_TUGAS).forEach { (judul, kode) ->
+                    addView(Button(this@MainActivity).apply {
+                        text = judul
+                        setOnClickListener {
+                            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), kode)
+                        }
+                    })
                 }
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    addView(Button(this@MainActivity).apply {
+                        text = "Backup (.json)"
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        setOnClickListener {
+                            val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "application/json"
+                                putExtra(Intent.EXTRA_TITLE, "jadwalwidget-backup.json")
+                            }
+                            startActivityForResult(i, REQ_BACKUP)
+                        }
+                    })
+                    addView(Button(this@MainActivity).apply {
+                        text = "Restore (.json)"
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        setOnClickListener {
+                            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_RESTORE)
+                        }
+                    })
+                })
+                addView(had)
+                addView(Button(this@MainActivity).apply {
+                    text = "Simpan semua & kutipan"
+                    setOnClickListener { simpanSemua(pasangWidget = false) }
+                })
+                addView(tvStat)
             })
-        }) })
-        tombol.setOnClickListener {
-            pref.edit().putString("note", isi.text.toString()).putInt("bg", level).putInt("hijri", koreksi)
-                .also { e -> kolom.forEach { e.putString(it.hint.toString(), it.text.toString().trim()) } }.apply()
-            val m = AppWidgetManager.getInstance(this)
-            val c = ComponentName(this, JadwalWidget::class.java)
-            val ids = m.getAppWidgetIds(c)
-            if (ids.isEmpty()) m.requestPinAppWidget(c, null, null)
-            else JadwalWidget().onUpdate(this, m, ids)
-            Toast.makeText(this, "Tersimpan", Toast.LENGTH_SHORT).show()
+        })
+    }
+
+    private fun mintaIzinNotif() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 10)
         }
     }
 
+    private fun dialogTambahTugas() {
+        val cal = Calendar.getInstance()
+        DatePickerDialog(this, { _, y, m, d ->
+            val inputNama = EditText(this).apply { hint = "Nama tugas / deadline" }
+            AlertDialog.Builder(this)
+                .setTitle("Tugas tanggal %02d/%02d/%d".format(d, m + 1, y))
+                .setView(inputNama)
+                .setPositiveButton("Tambah") { _, _ ->
+                    val nama = inputNama.text.toString().trim()
+                    if (nama.isNotEmpty()) {
+                        val barisBaru = "%02d/%02d/%d %s".format(d, m + 1, y, nama)
+                        val lama = isi.text.toString().trim()
+                        isi.setText(if (lama.isEmpty()) barisBaru else "$lama\n$barisBaru")
+                    }
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun simpanSemua(pasangWidget: Boolean) {
+        val pref = getSharedPreferences("w", 0)
+        pref.edit()
+            .putString("note", isi.text.toString())
+            .putString("kutipan", had.text.toString())
+            .putInt("bg", level)
+            .putInt("hijri", koreksi)
+            .putInt("tasbih_mode", modeTasbih)
+            .putString("kota_nama", kotaDipilih.nama)
+            .putString("kota_lat", kotaDipilih.lat.toString())
+            .putString("kota_lon", kotaDipilih.lon.toString())
+            .putString("kota_tz", kotaDipilih.tz.toString())
+            .putBoolean("ingat_sholat", cbSholat.isChecked)
+            .putBoolean("ingat_jadwal", cbJadwal.isChecked)
+            .putBoolean("ingat_deadline", cbDeadline.isChecked)
+            .also { e -> kolom.forEach { e.putString(it.hint.toString(), it.text.toString().trim()) } }
+            .apply()
+
+        val m = AppWidgetManager.getInstance(this)
+        val c = ComponentName(this, JadwalWidget::class.java)
+        val ids = m.getAppWidgetIds(c)
+        if (pasangWidget && ids.isEmpty()) m.requestPinAppWidget(c, null, null)
+        else if (ids.isNotEmpty()) JadwalWidget().onUpdate(this, m, ids)
+        PengingatReceiver.jadwalkan(this)
+        perbaruiStatistik()
+        Toast.makeText(this, "Semua perubahan tersimpan", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun perbaruiStatistik() {
+        val pref = getSharedPreferences("w", 0)
+        val today = LocalDate.now()
+        val total7 = ringkasanSunnah7Hari(pref, today)
+        val pct = (total7 * 100) / 42
+        tvStat.text = "Riwayat Sunnah 7 hari terakhir: $total7 / 42 amalan ($pct%)"
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data ?: return
         if (resultCode != RESULT_OK) return
-        if (requestCode == 2 || requestCode == 3) return impor(requestCode, uri)
-        if (requestCode != 1) return
+        when (requestCode) {
+            REQ_JADWAL, REQ_TUGAS -> impor(requestCode, uri)
+            REQ_BACKUP -> backupKe(uri)
+            REQ_RESTORE -> restoreDari(uri)
+            REQ_FOTO -> simpanFoto(uri)
+        }
+    }
+
+    private fun simpanFoto(uri: Uri) {
         try {
             val asli = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, _, _ ->
                 d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -107,61 +332,100 @@ class MainActivity : Activity() {
             cat.color = 0xFF5EEAD4.toInt()
             c.drawCircle(110f, 110f, 106f, cat)
             openFileOutput("foto.png", MODE_PRIVATE).use { hasil.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            val m = AppWidgetManager.getInstance(this)
-            JadwalWidget().onUpdate(this, m, m.getAppWidgetIds(ComponentName(this, JadwalWidget::class.java)))
+            segarkanWidget(this)
             Toast.makeText(this, "Foto tersimpan", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             Toast.makeText(this, "Foto gagal dibaca", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun unduhSekarang(b: Button) {
         b.isEnabled = false
-        Toast.makeText(this, "Mengunduh jadwal...", Toast.LENGTH_SHORT).show()
-        kotlin.concurrent.thread {
+        val appCtx = applicationContext
+        val refBtn = WeakReference(b)
+        val refAct = WeakReference(this)
+        Toast.makeText(this, "Mengunduh jadwal ${kotaDipilih.nama}...", Toast.LENGTH_SHORT).show()
+        thread {
             val pesan = try {
-                "${unduhJadwal(applicationContext)} hari diunduh"
+                "${unduhJadwal(appCtx)} hari diunduh (${kotaAktif(appCtx.getSharedPreferences("w", 0)).nama})"
             } catch (e: Exception) {
                 "Gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(80)}"
             }
-            runOnUiThread {
-                b.isEnabled = true
-                segarkanWidget(this)
-                Toast.makeText(this, pesan, Toast.LENGTH_LONG).show()
+            segarkanWidget(appCtx)
+            val act = refAct.get()
+            if (act != null && !act.isFinishing && !act.isDestroyed) {
+                act.runOnUiThread {
+                    if (!act.isFinishing && !act.isDestroyed) {
+                        refBtn.get()?.isEnabled = true
+                        Toast.makeText(act, pesan, Toast.LENGTH_LONG).show()
+                    }
+                }
             }
         }
     }
 
-    private fun impor(kode: Int, uri: android.net.Uri) {
+    private fun impor(kode: Int, uri: Uri) {
         val teks = try {
-            contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
-        } catch (e: Exception) {
+            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
+        } catch (_: Exception) {
             Toast.makeText(this, "File gagal dibaca", Toast.LENGTH_SHORT).show()
             return
         }
         val pref = getSharedPreferences("w", 0)
         val pesan: String
-        if (kode == 2) {
-            val jumlah = bacaJadwal(teks).values.sumOf { it.size }
+        if (kode == REQ_JADWAL) {
+            val hasil = bacaJadwalInfo(teks)
+            val jumlah = hasil.jadwal.values.sumOf { it.size }
             if (jumlah == 0) {
                 Toast.makeText(this, "Tidak ada jadwal yang terbaca, jadwal lama tetap dipakai", Toast.LENGTH_LONG).show()
                 return
             }
             pref.edit().putString("jadwal", teks).apply()
-            pesan = "$jumlah jadwal diimpor"
+            pesan = "$jumlah jadwal diimpor" + if (hasil.dilewati > 0) " (${hasil.dilewati} baris salah dilewati)" else ""
         } else {
-            val tugas = bacaTugas(teks)
+            val hasil = bacaTugasInfo(teks)
             // Cegah salah pilih file jadwal
-            if (tugas.isEmpty() || bacaJadwal(teks).isNotEmpty()) {
+            if (hasil.jumlah == 0 || bacaJadwal(teks).isNotEmpty()) {
                 Toast.makeText(this, "Bukan file tugas, catatan lama tetap dipakai", Toast.LENGTH_LONG).show()
                 return
             }
-            pref.edit().putString("note", tugas).apply()
-            isi.setText(tugas)
-            pesan = "${tugas.lines().size} tugas diimpor"
+            pref.edit().putString("note", hasil.teks).apply()
+            isi.setText(hasil.teks)
+            pesan = "${hasil.jumlah} tugas diimpor" + if (hasil.dilewati > 0) " (${hasil.dilewati} tanggal invalid dilewati)" else ""
         }
-        val m = AppWidgetManager.getInstance(this)
-        JadwalWidget().onUpdate(this, m, m.getAppWidgetIds(ComponentName(this, JadwalWidget::class.java)))
-        Toast.makeText(this, pesan, Toast.LENGTH_SHORT).show()
+        segarkanWidget(this)
+        PengingatReceiver.jadwalkan(this)
+        Toast.makeText(this, pesan, Toast.LENGTH_LONG).show()
+    }
+
+    private fun backupKe(uri: Uri) {
+        try {
+            val json = buatBackupJson(getSharedPreferences("w", 0))
+            contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
+            Toast.makeText(this, "Backup tersimpan", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Gagal menyimpan backup", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun restoreDari(uri: Uri) {
+        try {
+            val teks = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
+            val n = pulihkanBackupJson(getSharedPreferences("w", 0), teks)
+            segarkanWidget(this)
+            PengingatReceiver.jadwalkan(this)
+            Toast.makeText(this, "$n pengaturan dipulihkan. Muat ulang layar...", Toast.LENGTH_LONG).show()
+            recreate()
+        } catch (_: Exception) {
+            Toast.makeText(this, "File backup tidak valid", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    companion object {
+        private const val REQ_FOTO = 1
+        private const val REQ_JADWAL = 2
+        private const val REQ_TUGAS = 3
+        private const val REQ_BACKUP = 4
+        private const val REQ_RESTORE = 5
     }
 }

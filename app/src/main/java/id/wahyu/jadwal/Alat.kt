@@ -1,7 +1,20 @@
 package id.wahyu.jadwal
 
+import android.content.SharedPreferences
+import org.json.JSONObject
 import java.time.LocalDate
+import java.time.chrono.HijrahDate
+import java.time.temporal.ChronoField
 import kotlin.math.abs
+
+// Konversi "HH.mm" atau "HH:mm" menjadi menit sejak 00.00
+fun menitJam(t: String): Int {
+    val c = Regex("""^(\d{1,2})[.:](\d{2})$""").find(t.trim()) ?: return -1
+    val (j, m) = c.destructured
+    val jam = j.toInt()
+    val mnt = m.toInt()
+    return if (jam in 0..23 && mnt in 0..59) jam * 60 + mnt else -1
+}
 
 // Buang baris bertanggal yang sudah lewat. Dikenali: dd/mm, dd/mm/yyyy, yyyy-mm-dd di awal baris.
 // Tanpa tahun, dipakai tahun yang paling dekat dengan hari ini.
@@ -9,6 +22,8 @@ fun catatanAktif(note: String, hariIni: LocalDate): String = note.lines().filter
     val tanggal = tanggalBaris(baris, hariIni)
     tanggal == null || !tanggal.isBefore(hariIni)
 }.joinToString("\n").trim()
+
+fun tanggalBarisPublik(baris: String, hariIni: LocalDate): LocalDate? = tanggalBaris(baris, hariIni)
 
 private fun tanggalBaris(baris: String, hariIni: LocalDate): LocalDate? {
     fun buat(y: Int, m: String, d: String) = runCatching { LocalDate.of(y, m.toInt(), d.toInt()) }.getOrNull()
@@ -22,31 +37,120 @@ private fun tanggalBaris(baris: String, hariIni: LocalDate): LocalDate? {
         .minByOrNull { abs(it.toEpochDay() - hariIni.toEpochDay()) }
 }
 
-// Isi tugas.txt: "2026-12-31|Nama tugas". Baris kosong dan baris # dilewati.
-fun bacaTugas(teks: String): String = teks.removePrefix("\uFEFF").lines().map { it.trim() }
-    .filter { it.isNotEmpty() && !it.startsWith("#") }
-    .joinToString("\n") { baris ->
-        val c = Regex("""^(\d{4})-(\d{2})-(\d{2})\s*\|\s*(.*)$""").find(baris)
-        if (c == null) baris else c.destructured.let { (y, m, d, nama) -> "$d/$m/$y $nama" }
-    }
+data class HasilTugas(val teks: String, val jumlah: Int, val dilewati: Int)
 
-// Isi jadwal.txt: "Hari|07.50-09.30|Nama". Baris yang formatnya salah dilewati.
-fun bacaJadwal(teks: String): Map<Int, List<Kuliah>> {
-    val hari = listOf("minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu")
-    val pola = Regex("""^(\p{L}+)\s*\|\s*(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})\s*\|\s*(.+)$""")
-    return teks.removePrefix("\uFEFF").lines().mapNotNull { baris ->
-        val c = pola.find(baris.trim()) ?: return@mapNotNull null
-        val (nh, j1, m1, j2, m2, nama) = c.destructured
-        val h = hari.indexOf(nh.lowercase())
-        val sah = j1.toInt() < 24 && j2.toInt() < 24 && m1.toInt() < 60 && m2.toInt() < 60
-        if (h < 0 || !sah) null
-        else (h + 1) to Kuliah("${j1.padStart(2, '0')}.$m1", "${j2.padStart(2, '0')}.$m2", nama.trim())
-    }.groupBy({ it.first }, { it.second }).mapValues { e -> e.value.sortedBy { it.mulai } }
+// Isi tugas.txt: "2026-12-31|Nama tugas". Baris kosong dan baris # dilewati.
+// Memvalidasi tanggal kalender agar tanggal seperti 2026-02-30 tidak masuk tanpa peringatan.
+fun bacaTugasInfo(teks: String): HasilTugas {
+    var dilewati = 0
+    val hasil = mutableListOf<String>()
+    val pola = Regex("""^(\d{4})-(\d{2})-(\d{2})\s*\|\s*(.*)$""")
+    for (raw in teks.removePrefix("\uFEFF").lines()) {
+        val baris = raw.trim()
+        if (baris.isEmpty() || baris.startsWith("#")) continue
+        val c = pola.find(baris)
+        if (c == null) {
+            hasil.add(baris)
+        } else {
+            val (y, m, d, nama) = c.destructured
+            val valid = runCatching { LocalDate.of(y.toInt(), m.toInt(), d.toInt()) }.isSuccess
+            if (valid) hasil.add("$d/$m/$y ${nama.trim()}")
+            else dilewati++
+        }
+    }
+    return HasilTugas(hasil.joinToString("\n"), hasil.size, dilewati)
 }
+
+fun bacaTugas(teks: String): String = bacaTugasInfo(teks).teks
+
+data class HasilJadwal(val jadwal: Map<Int, List<Kuliah>>, val dilewati: Int)
+
+// Isi jadwal.txt: "Hari|07.50-09.30|Nama". Baris format salah atau jam selesai <= jam mulai dilewati.
+fun bacaJadwalInfo(teks: String): HasilJadwal {
+    val hari = listOf("minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu")
+    val pola = Regex("""^([\p{L}'’]+)\s*\|\s*(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})\s*\|\s*(.+)$""")
+    var dilewati = 0
+    val items = mutableListOf<Pair<Int, Kuliah>>()
+    for (raw in teks.removePrefix("\uFEFF").lines()) {
+        val baris = raw.trim()
+        if (baris.isEmpty() || baris.startsWith("#")) continue
+        val c = pola.find(baris)
+        if (c == null) { dilewati++; continue }
+        val (nh, j1, m1, j2, m2, nama) = c.destructured
+        val h = hari.indexOf(nh.lowercase().replace("'", "").replace("’", "").replace("ahad", "minggu"))
+        val t1 = j1.toInt() * 60 + m1.toInt()
+        val t2 = j2.toInt() * 60 + m2.toInt()
+        val sah = j1.toInt() < 24 && j2.toInt() < 24 && m1.toInt() < 60 && m2.toInt() < 60 && t2 > t1
+        if (h < 0 || !sah) { dilewati++; continue }
+        items.add((h + 1) to Kuliah("${j1.padStart(2, '0')}.$m1", "${j2.padStart(2, '0')}.$m2", nama.trim()))
+    }
+    val map = items.groupBy({ it.first }, { it.second }).mapValues { e -> e.value.sortedBy { menitJam(it.mulai) } }
+    return HasilJadwal(map, dilewati)
+}
+
+fun bacaJadwal(teks: String): Map<Int, List<Kuliah>> = bacaJadwalInfo(teks).jadwal
 
 // Menit berikutnya saat tampilan harus berubah: waktu sholat, mulai/selesai kuliah, atau ganti hari
 fun menitBerikut(menit: Int, sholat: Int, kuliah: List<Kuliah>): Int {
-    fun m(t: String) = t.substring(0, 2).toInt() * 60 + t.substring(3).toInt()
-    val batas = kuliah.flatMap { listOf(m(it.mulai), m(it.selesai)) } + sholat + 1440
-    return batas.filter { it > menit }.min()
+    val batas = kuliah.flatMap { listOf(menitJam(it.mulai), menitJam(it.selesai)) }
+        .filter { it >= 0 } + sholat + 1440
+    return batas.filter { it > menit }.minOrNull() ?: (menit + 15)
+}
+
+// Nama puasa sunnah pada tanggal Masehi tertentu (dengan koreksi Hijriah). Null jika bukan atau hari larangan.
+fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
+    val h = HijrahDate.from(tanggal.plusDays(koreksi))
+    val tgl = h.get(ChronoField.DAY_OF_MONTH)
+    val bln = h.get(ChronoField.MONTH_OF_YEAR)
+    // Ramadhan, Idul Fitri (1 Syawal), Idul Adha & Tasyrik (10-13 Dzulhijjah)
+    if (bln == 9 || (bln == 10 && tgl == 1) || (bln == 12 && tgl in 10..13)) return null
+
+    val hariNama = when (tanggal.dayOfWeek.value) {
+        1 -> "Senin"
+        4 -> "Kamis"
+        else -> null
+    }
+    val khusus = when {
+        bln == 12 && tgl == 9 -> "Arafah"
+        bln == 1 && tgl == 9 -> "Tasu'a"
+        bln == 1 && tgl == 10 -> "Asyura"
+        tgl in 13..15 -> "Ayyamul Bidh $tgl*"
+        else -> null
+    }
+    return when {
+        hariNama != null && khusus != null -> "$hariNama + $khusus"
+        khusus != null -> "Puasa $khusus"
+        hariNama != null -> "Puasa $hariNama"
+        else -> null
+    }
+}
+
+private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
+private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode")
+private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline")
+
+fun buatBackupJson(pref: SharedPreferences): String {
+    val o = JSONObject()
+    o.put("versi", 1)
+    BACKUP_STRING_KEYS.forEach { k -> if (pref.contains(k)) o.put(k, pref.getString(k, "")) }
+    BACKUP_INT_KEYS.forEach { k -> if (pref.contains(k)) o.put(k, pref.getInt(k, 0)) }
+    BACKUP_BOOL_KEYS.forEach { k -> if (pref.contains(k)) o.put(k, pref.getBoolean(k, false)) }
+    if (pref.contains("kota_lat")) o.put("kota_lat", pref.getString("kota_lat", ""))
+    if (pref.contains("kota_lon")) o.put("kota_lon", pref.getString("kota_lon", ""))
+    if (pref.contains("kota_tz")) o.put("kota_tz", pref.getString("kota_tz", ""))
+    return o.toString(2)
+}
+
+fun pulihkanBackupJson(pref: SharedPreferences, jsonTeks: String): Int {
+    val o = JSONObject(jsonTeks)
+    val e = pref.edit()
+    var count = 0
+    BACKUP_STRING_KEYS.forEach { k -> if (o.has(k)) { e.putString(k, o.optString(k)); count++ } }
+    BACKUP_INT_KEYS.forEach { k -> if (o.has(k)) { e.putInt(k, o.optInt(k)); count++ } }
+    BACKUP_BOOL_KEYS.forEach { k -> if (o.has(k)) { e.putBoolean(k, o.optBoolean(k)); count++ } }
+    arrayOf("kota_lat", "kota_lon", "kota_tz").forEach { k ->
+        if (o.has(k)) { e.putString(k, o.optString(k)); count++ }
+    }
+    e.apply()
+    return count
 }

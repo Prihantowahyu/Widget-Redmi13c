@@ -1,1 +1,25 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#8C0B1630"/><stroke android:width="1dp" android:color="#807DD3FC"/><corners android:radius="24dp"/></shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Soft outer shadow -->
+  <item android:left="1dp" android:top="2dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#4D000000"/>
+      <corners android:radius="25dp"/>
+    </shape>
+  </item>
+  <!-- Glass body (Sedang) -->
+  <item android:bottom="2dp" android:right="1dp">
+    <shape android:shape="rectangle">
+      <gradient android:angle="270" android:startColor="#A61B335E" android:centerColor="#8C0B1630" android:endColor="#99060D1E"/>
+      <stroke android:width="1dp" android:color="#73FFFFFF"/>
+      <corners android:radius="24dp"/>
+    </shape>
+  </item>
+  <!-- Top inner emboss highlight -->
+  <item android:left="1dp" android:top="1dp" android:right="2dp" android:bottom="3dp">
+    <shape android:shape="rectangle">
+      <gradient android:angle="270" android:startColor="#33FFFFFF" android:centerColor="#00FFFFFF" android:endColor="#00000000"/>
+      <stroke android:width="0.75dp" android:color="#597DD3FC"/>
+      <corners android:radius="23dp"/>
+    </shape>
+  </item>
+</layer-list>
