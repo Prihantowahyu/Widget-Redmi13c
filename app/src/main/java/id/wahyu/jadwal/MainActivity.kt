@@ -306,7 +306,7 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF0A1428.toInt())
 
             addView(TextView(this@MainActivity).apply {
-                text = "Pengaturan Widget"
+                text = "Tholabul Ilmi"
                 textSize = 22f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFFFCD34D.toInt())

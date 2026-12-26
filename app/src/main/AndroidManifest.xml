@@ -8,7 +8,7 @@
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-  <application android:label="Jadwal Kuliah" android:icon="@android:drawable/ic_menu_my_calendar">
+  <application android:label="Tholabul Ilmi" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
