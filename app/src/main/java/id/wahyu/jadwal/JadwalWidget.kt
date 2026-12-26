@@ -341,12 +341,16 @@ class JadwalWidget : AppWidgetProvider() {
         SunnahWidget().isi(context, v, today, pref)
 
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
-        v.setDisplayedChild(R.id.flipper, aktifTab)
+        val halaman = intArrayOf(R.id.page0, R.id.page1, R.id.page2)
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
             val aktifIni = i == aktifTab
+            v.setViewVisibility(halaman[i], if (aktifIni) View.VISIBLE else View.GONE)
             v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
             v.setInt(id, "setBackgroundResource", if (aktifIni) R.drawable.tab_on else 0)
-            v.setOnClickPendingIntent(id, aksi(30 + i, Intent(context, JadwalWidget::class.java).setAction("tab$i")))
+            val tabIntent = Intent(context, JadwalWidget::class.java)
+                .setAction("tab$i")
+                .setData(android.net.Uri.parse("tab:$i"))
+            v.setOnClickPendingIntent(id, aksi(30 + i, tabIntent))
         }
         ids.forEach { manager.updateAppWidget(it, v) }
         runCatching { PengingatReceiver.jadwalkan(context) }

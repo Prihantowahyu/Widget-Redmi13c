@@ -3,6 +3,7 @@ package id.wahyu.jadwal
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import java.io.File
 
 // Menjadwalkan ulang alarm widget, pengingat, dan unduhan otomatis setelah HP selesai restart atau aplikasi di-update
 class BootReceiver : BroadcastReceiver() {
@@ -17,6 +18,8 @@ class BootReceiver : BroadcastReceiver() {
                     .remove("pending_versi_tag")
                     .apply()
             }
+            // Bersihkan file APK sisa update agar memori HP tetap lega
+            runCatching { File(context.cacheDir, "update.apk").delete() }
         }
         if (aksi == Intent.ACTION_BOOT_COMPLETED || aksi == Intent.ACTION_MY_PACKAGE_REPLACED) {
             segarkanWidget(context)

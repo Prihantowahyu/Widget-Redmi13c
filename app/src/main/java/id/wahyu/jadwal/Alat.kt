@@ -128,7 +128,7 @@ fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
     }
 }
 
-private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
+private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "pengajian", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
 private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval")
 private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil")
 
@@ -188,5 +188,28 @@ fun teksBannerHarian(hariIni: LocalDate, menit: Int): String? {
         in 4..9 -> "Dzikir Pagi • Qabliyah Subuh & Dhuha"
         in 15..17 -> "Dzikir Petang • Perbanyak istighfar"
         else -> null
+    }
+}
+
+const val PENGAJIAN_DEFAULT = "Belum ada jadwal diimpor.\nFormat .txt: Hari|Jam|Kajian / Pemateri\n(Atau ketuk ⚙ → Impor pengajian .txt)"
+
+// Rapikan file pengajian.txt (mendukung "Hari|Jam|Kajian" maupun teks bebas per baris)
+fun bacaPengajian(teks: String): String = teks.removePrefix("\uFEFF").lines()
+    .map { it.trim() }
+    .filter { it.isNotEmpty() && !it.startsWith("#") }
+    .joinToString("\n") { baris ->
+        val p = baris.split("|").map { it.trim() }
+        if (p.size >= 3) "• ${p[0]} (${p[1]}) — ${p.drop(2).joinToString(" | ")}"
+        else if (p.size == 2) "• ${p[0]} — ${p[1]}"
+        else "• $baris"
+    }
+
+// Hitung sisa hari menuju 1 Ramadhan berikutnya berdasarkan koreksi Hijriah
+fun hariMenujuRamadhan(today: LocalDate, koreksi: Long): Long? {
+    val hNow = HijrahDate.from(today.plusDays(koreksi))
+    if (hNow.get(ChronoField.MONTH_OF_YEAR) == 9) return 0L
+    return (1L..370L).firstOrNull { off ->
+        val h = HijrahDate.from(today.plusDays(off + koreksi))
+        h.get(ChronoField.MONTH_OF_YEAR) == 9 && h.get(ChronoField.DAY_OF_MONTH) == 1
     }
 }

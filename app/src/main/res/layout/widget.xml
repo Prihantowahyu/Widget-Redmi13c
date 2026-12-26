@@ -16,7 +16,7 @@
 <TextView android:id="@+id/tab1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:paddingVertical="6dp" android:textSize="15sp" android:textStyle="bold" android:textColor="#94A3B8" android:text="SUNNAH"/>
 <TextView android:id="@+id/tab2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:paddingVertical="6dp" android:textSize="15sp" android:textStyle="bold" android:textColor="#94A3B8" android:text="PUASA"/>
 </LinearLayout>
-<ViewFlipper android:id="@+id/flipper" android:layout_width="match_parent" android:layout_height="wrap_content" android:autoStart="false" android:inAnimation="@anim/tab_in" android:outAnimation="@anim/tab_out">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 <LinearLayout android:id="@+id/page0" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="4dp">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
 <TextView android:id="@+id/profil" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingVertical="3dp" android:textSize="15sp" android:textStyle="bold" android:textColor="#7DD3FC"/>
@@ -79,7 +79,7 @@
 <TextView android:id="@+id/ulang" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:gravity="center" android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FCA5A5" android:background="@drawable/red" android:text="ULANG"/>
 </LinearLayout>
 </LinearLayout>
-<LinearLayout android:id="@+id/page1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<LinearLayout android:id="@+id/page1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/blue" android:paddingHorizontal="12dp" android:paddingVertical="10dp" android:layout_marginTop="10dp">
 <TextView android:id="@+id/judulcek" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="#FCD34D" android:textStyle="bold"/>
 <TextView android:id="@+id/s0" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="#FFFFFF" android:paddingVertical="3dp"/>
@@ -90,9 +90,16 @@
 <TextView android:id="@+id/s5" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="#FFFFFF" android:paddingVertical="3dp"/>
 </LinearLayout>
 <TextView android:id="@+id/btn_jalalah" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:paddingHorizontal="12dp" android:paddingVertical="9dp" android:gravity="center" android:background="@drawable/gold" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="15sp" android:textStyle="bold" android:textColor="#FCD34D" android:text="Dzikir Jalalah (Penguat Iman)  ›"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/blue" android:paddingHorizontal="12dp" android:paddingVertical="9dp" android:layout_marginTop="8dp">
+<TextView android:id="@+id/pengajian" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="14sp" android:textColor="#FFFFFF" android:lineSpacingExtra="2dp" android:maxLines="8"/>
 </LinearLayout>
-<LinearLayout android:id="@+id/page2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/blue" android:paddingHorizontal="12dp" android:paddingVertical="10dp" android:layout_marginTop="10dp">
+</LinearLayout>
+<LinearLayout android:id="@+id/page2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/gold" android:paddingHorizontal="12dp" android:paddingVertical="8dp" android:layout_marginTop="10dp">
+<TextView android:id="@+id/puasa_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="15sp" android:textStyle="bold" android:textColor="#FCD34D" android:gravity="center"/>
+<TextView android:id="@+id/ramadhan_info" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="13sp" android:textColor="#5EEAD4" android:gravity="center"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/blue" android:paddingHorizontal="12dp" android:paddingVertical="10dp" android:layout_marginTop="8dp">
 <TextView android:id="@+id/judulp" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="#FCD34D" android:textStyle="bold" android:text="Puasa sunnah terdekat"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp">
 <TextView android:id="@+id/pnama" android:layout_width="0dp" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="#FFFFFF" android:layout_weight="1" android:lineSpacingExtra="3dp"/>
@@ -101,13 +108,13 @@
 </LinearLayout>
 <TextView android:id="@+id/btn_doa" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:paddingHorizontal="12dp" android:paddingVertical="9dp" android:gravity="center" android:background="@drawable/gold" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="15sp" android:textStyle="bold" android:textColor="#FCD34D" android:text="Doa &amp; Niat Puasa Sunnah  ›"/>
 </LinearLayout>
-</ViewFlipper>
+</LinearLayout>
 <LinearLayout android:id="@+id/box_hadits" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/gold" android:paddingHorizontal="12dp" android:paddingVertical="8dp" android:layout_marginTop="8dp">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="3dp">
 <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/ic_spark"/>
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:textSize="11sp" android:textStyle="bold" android:textColor="#FCD34D" android:text="MOTIVASI &amp; PENGINGAT"/>
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:textSize="11sp" android:textStyle="bold" android:textColor="#FCD34D" android:text="MOTIVASI &amp; PENGINGAT  •  KETUK BACA PENUH"/>
 </LinearLayout>
-<TextView android:id="@+id/hadits" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="13sp" android:textColor="#FFFFFF" android:lineSpacingExtra="2dp"/>
+<TextView android:id="@+id/hadits" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="13sp" android:textColor="#FFFFFF" android:lineSpacingExtra="2dp" android:maxLines="4" android:ellipsize="end"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp">
 <TextView android:id="@+id/prev" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textStyle="bold" android:textColor="#FCD34D" android:paddingVertical="2dp" android:text="‹ SEBELUM"/>
 <TextView android:id="@+id/next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textStyle="bold" android:textColor="#FCD34D" android:gravity="end" android:paddingVertical="2dp" android:text="LANJUT ›"/>

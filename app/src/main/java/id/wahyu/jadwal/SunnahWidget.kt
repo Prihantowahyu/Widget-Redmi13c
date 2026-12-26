@@ -5,8 +5,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.text.Html
+import android.text.TextUtils
 import android.widget.RemoteViews
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 // Format tiap baris: KATEGORI|SUMBER|ISI|PESAN
 val HADITS = """
@@ -149,18 +152,56 @@ class SunnahWidget : AppWidgetProvider() {
         val total7 = ringkasanSunnah7Hari(d, today)
         v.setTextViewText(R.id.judulcek, "Sunnah hari ini  •  $selesai/6  (7 hr: $total7/42)")
 
+        // Jadwal Pengajian Masjid Besar Gondanglegi (bisa diimpor dari .txt)
+        val rawPengajian = d.getString("pengajian", null)
+        val teksPengajian = if (rawPengajian.isNullOrBlank()) PENGAJIAN_DEFAULT else rawPengajian
+        val pengajianHtml = TextUtils.htmlEncode(teksPengajian).replace("\n", "<br>")
+        v.setTextViewText(
+            R.id.pengajian,
+            Html.fromHtml("<font color='#7DD3FC'><b>PENGAJIAN • MASJID BESAR GONDANGLEGI</b></font><br>$pengajianHtml", Html.FROM_HTML_MODE_LEGACY)
+        )
+
         val hari = arrayOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
         val bulan = arrayOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
         val koreksi = d.getInt("hijri", 0).toLong()
-        val puasa = (0L..200L).mapNotNull { off ->
+        val puasaDates = (0L..200L).mapNotNull { off ->
             val t = today.plusDays(off)
             val label = labelPuasaSunnah(t, koreksi) ?: return@mapNotNull null
+            Triple(t, label, off)
+        }.take(9)
+        val puasa = puasaDates.map { (t, label, off) ->
             val nh = hari[t.dayOfWeek.value - 1]
             val prefix = if (off == 0L) "★ " else ""
             "$prefix$label" to "$nh, ${t.dayOfMonth} ${bulan[t.monthValue - 1]}"
-        }.take(9)
+        }
+        val terdekat = puasaDates.firstOrNull()
+        v.setTextViewText(
+            R.id.puasa_next,
+            when {
+                terdekat == null -> "Belum ada jadwal puasa sunnah terdekat"
+                terdekat.third == 0L -> "★ HARI INI: ${terdekat.second}"
+                terdekat.third == 1L -> "Besok: ${terdekat.second}"
+                else -> "${terdekat.second}  •  ${terdekat.third} hari lagi"
+            }
+        )
+        val sisaRam = hariMenujuRamadhan(today, koreksi)
+        v.setTextViewText(
+            R.id.ramadhan_info,
+            when {
+                sisaRam == null -> ""
+                sisaRam == 0L -> "Bulan Ramadhan Mubarak • Selamat berpuasa"
+                else -> "Menuju Ramadhan: $sisaRam hari lagi"
+            }
+        )
         v.setTextViewText(R.id.pnama, puasa.joinToString("\n") { it.first })
         v.setTextViewText(R.id.ptgl, puasa.joinToString("\n") { it.second })
+        v.setOnClickPendingIntent(
+            R.id.box_hadits,
+            PendingIntent.getActivity(
+                context, 72, Intent(context, KutipanActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
         v.setOnClickPendingIntent(
             R.id.btn_jalalah,
             PendingIntent.getActivity(

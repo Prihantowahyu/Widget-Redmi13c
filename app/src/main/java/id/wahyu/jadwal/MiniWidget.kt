@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.widget.RemoteViews
 import java.time.LocalDate
+import java.time.chrono.HijrahDate
+import java.time.temporal.ChronoField
 import java.util.Calendar
 
 // Widget ringkas 4x2: Jam, countdown sholat berikutnya, dan 1 jadwal terdekat
@@ -46,7 +48,10 @@ class MiniWidget : AppWidgetProvider() {
         val malamOtomatis = pref.getBoolean("mode_malam", false) && (menit >= 21 * 60 || menit < 4 * 60 + 30)
         val bgIdx = if (malamOtomatis) 2 else pref.getInt("bg", 1).coerceIn(0, 2)
         v.setInt(R.id.mini_root, "setBackgroundResource", latar[bgIdx])
-        v.setTextViewText(R.id.mini_tgl, "${hari[day - 1]}, ${today.dayOfMonth} ${bulan[today.monthValue - 1]}")
+        val hb = arrayOf("Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", "Ramadhan", "Syawal", "Dzulqadah", "Dzulhijjah")
+        val h = HijrahDate.from(today.plusDays(pref.getInt("hijri", 0).toLong()))
+        val tglH = "${h.get(ChronoField.DAY_OF_MONTH)} ${hb[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)} H"
+        v.setTextViewText(R.id.mini_tgl, "${hari[day - 1]}, ${today.dayOfMonth} ${bulan[today.monthValue - 1]} • $tglH")
 
         val kota = kotaAktif(pref)
         val nama = arrayOf("Subuh", "Dhuha", "Dzuhur", "Ashar", "Maghrib", "Isya")

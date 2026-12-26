@@ -14,11 +14,15 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -46,6 +50,40 @@ class MainActivity : Activity() {
     private lateinit var cbDeadline: CheckBox
     private lateinit var cbMalam: CheckBox
 
+    private fun buatKartu(judul: String, vararg views: View): LinearLayout {
+        val kartu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 20, 24, 20)
+            background = GradientDrawable().apply {
+                setColor(0xFF102240.toInt())
+                setStroke(2, 0x557DD3FC.toInt())
+                cornerRadius = 24f
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 20 }
+        }
+        kartu.addView(TextView(this).apply {
+            text = judul
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF7DD3FC.toInt())
+            setPadding(4, 0, 4, 12)
+        })
+        views.forEach { kartu.addView(it) }
+        return kartu
+    }
+
+    private fun gayaEdit(et: EditText) = et.apply {
+        setTextColor(0xFFFFFFFF.toInt())
+        setHintTextColor(0xFF94A3B8.toInt())
+    }
+
+    private fun gayaCb(cb: CheckBox) = cb.apply {
+        setTextColor(0xFFDCEBFF.toInt())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pref = getSharedPreferences("w", 0)
@@ -55,7 +93,7 @@ class MainActivity : Activity() {
         kotaDipilih = kotaAktif(pref)
 
         kolom = arrayOf("NIM", "KEY", "PRODI", "TELP").map { label ->
-            EditText(this).apply {
+            gayaEdit(EditText(this).apply {
                 hint = label
                 setText(pref.getString(label, if (label == "TELP") TELP else ""))
                 when (label) {
@@ -63,19 +101,19 @@ class MainActivity : Activity() {
                     "TELP" -> inputType = InputType.TYPE_CLASS_PHONE
                     "NIM" -> inputType = InputType.TYPE_CLASS_TEXT
                 }
-            }
+            })
         }
 
-        isi = EditText(this).apply {
+        isi = gayaEdit(EditText(this).apply {
             hint = "Deadline & catatan (contoh: 26/12 Presentasi...)"
             setText(pref.getString("note", AWAL))
-            minLines = 5
-        }
-        had = EditText(this).apply {
+            minLines = 4
+        })
+        had = gayaEdit(EditText(this).apply {
             hint = "Kutipan (KATEGORI|SUMBER|ISI|PESAN)"
             setText(pref.getString("kutipan", HADITS))
-            maxLines = 6
-        }
+            maxLines = 5
+        })
 
         val namaBg = arrayOf("Bening", "Sedang", "Pekat")
         val pilihBg = Button(this).apply { text = "Transparansi: ${namaBg[level]}" }
@@ -87,7 +125,7 @@ class MainActivity : Activity() {
             val jamSekarang = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
             val sedangMalam = jamSekarang >= 21 * 60 || jamSekarang < 4 * 60 + 30
             if (cbMalam.isChecked && sedangMalam && level != 2) {
-                Toast.makeText(this, "Transparansi disimpan (${namaBg[level]}). Saat ini Mode Malam Otomatis aktif (21:00–04:30), jadi widget tetap Pekat.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Transparansi disimpan (${namaBg[level]}). Mode Malam aktif (21:00–04:30), widget tetap Pekat.", Toast.LENGTH_LONG).show()
             } else {
                 Toast.makeText(this, "Transparansi: ${namaBg[level]}", Toast.LENGTH_SHORT).show()
             }
@@ -148,36 +186,31 @@ class MainActivity : Activity() {
             btnModeTasbih.text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}"
         }
 
-        cbSholat = CheckBox(this).apply {
+        cbSholat = gayaCb(CheckBox(this).apply {
             text = "Pengingat 10 menit sebelum sholat"
             isChecked = pref.getBoolean("ingat_sholat", false)
             setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
-        }
-        cbJadwal = CheckBox(this).apply {
+        })
+        cbJadwal = gayaCb(CheckBox(this).apply {
             text = "Pengingat 15 menit sebelum jadwal"
             isChecked = pref.getBoolean("ingat_jadwal", false)
             setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
-        }
-        cbDeadline = CheckBox(this).apply {
+        })
+        cbDeadline = gayaCb(CheckBox(this).apply {
             text = "Pengingat H-1 deadline (07:00)"
             isChecked = pref.getBoolean("ingat_deadline", false)
             setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
-        }
-        cbMalam = CheckBox(this).apply {
+        })
+        cbMalam = gayaCb(CheckBox(this).apply {
             text = "Mode malam otomatis (21:00–04:30 pekat)"
             isChecked = pref.getBoolean("mode_malam", false)
             setOnCheckedChangeListener { _, checked ->
                 pref.edit().putBoolean("mode_malam", checked).apply()
                 segarkanWidget(this@MainActivity)
             }
-        }
+        })
 
-        val btnTambahTugas = Button(this).apply {
-            text = "+ Tambah tugas cepat"
-            setOnClickListener { dialogTambahTugas() }
-        }
-
-        val btnFoto = LinearLayout(this).apply {
+        val barisFoto = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(Button(this@MainActivity).apply {
                 text = "Pilih foto"
@@ -197,120 +230,201 @@ class MainActivity : Activity() {
             })
         }
 
-        val tombolSimpan = Button(this).apply {
-            text = "Simpan & pasang widget"
-            setOnClickListener { simpanSemua(pasangWidget = true) }
+        val barisBackup = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(Button(this@MainActivity).apply {
+                text = "Backup (.json)"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_TITLE, "jadwalwidget-backup.json")
+                    }
+                    startActivityForResult(i, REQ_BACKUP)
+                }
+            })
+            addView(Button(this@MainActivity).apply {
+                text = "Restore (.json)"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_RESTORE)
+                }
+            })
+        }
+
+        val barisUpdate = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(Button(this@MainActivity).apply {
+                text = "Cek Update GitHub"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener { cekUpdateSekarang() }
+            })
+            addView(Button(this@MainActivity).apply {
+                text = "Set Repo"
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                setOnClickListener { dialogSetRepo() }
+            })
+        }
+
+        val profilViews = kolom.map { field ->
+            if (field.hint == "KEY") {
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    addView(field.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    var tampilKey = false
+                    addView(Button(this@MainActivity).apply {
+                        text = "Lihat"
+                        setOnClickListener {
+                            tampilKey = !tampilKey
+                            val pos = field.selectionEnd.coerceAtLeast(0)
+                            field.inputType = if (tampilKey)
+                                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                            else
+                                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                            field.setSelection(pos.coerceAtMost(field.text.length))
+                            text = if (tampilKey) "Tutup" else "Lihat"
+                        }
+                    })
+                }
+            } else field
         }
 
         tvStat = TextView(this).apply {
-            setPadding(8, 24, 8, 8)
-            textSize = 14f
+            setPadding(8, 8, 8, 4)
+            textSize = 13f
+            setTextColor(0xFF5EEAD4.toInt())
+            gravity = Gravity.CENTER
         }
         perbaruiStatistik()
 
-        setContentView(ScrollView(this).apply {
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(32, 48, 32, 48)
-                kolom.forEach { field ->
-                    if (field.hint == "KEY") {
-                        addView(LinearLayout(this@MainActivity).apply {
-                            orientation = LinearLayout.HORIZONTAL
-                            addView(field.apply {
-                                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                            })
-                            var tampilKey = false
-                            addView(Button(this@MainActivity).apply {
-                                text = "Lihat"
-                                setOnClickListener {
-                                    tampilKey = !tampilKey
-                                    val pos = field.selectionEnd.coerceAtLeast(0)
-                                    field.inputType = if (tampilKey)
-                                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                                    else
-                                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-                                    field.setSelection(pos.coerceAtMost(field.text.length))
-                                    text = if (tampilKey) "Tutup" else "Lihat"
-                                }
-                            })
-                        })
-                    } else addView(field)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(28, 44, 28, 44)
+            setBackgroundColor(0xFF0A1428.toInt())
+
+            addView(TextView(this@MainActivity).apply {
+                text = "Pengaturan Widget"
+                textSize = 22f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(0xFFFCD34D.toInt())
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Perubahan disimpan & halaman otomatis tertutup saat menekan Simpan"
+                textSize = 12f
+                setTextColor(0xFF94A3B8.toInt())
+                gravity = Gravity.CENTER
+                setPadding(0, 4, 0, 22)
+            })
+
+            addView(buatKartu("PROFIL AKADEMIK", *(profilViews + barisFoto).toTypedArray()))
+            addView(buatKartu(
+                "DEADLINE & CATATAN",
+                isi,
+                Button(this@MainActivity).apply {
+                    text = "+ Tambah tugas cepat"
+                    setOnClickListener { dialogTambahTugas() }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Impor tugas (.txt)"
+                    setOnClickListener { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_TUGAS) }
                 }
-                addView(isi)
-                addView(btnTambahTugas)
-                addView(pilihBg)
-                addView(btnHijri)
-                addView(btnKota)
-                addView(btnInterval)
-                addView(btnModeTasbih)
-                addView(cbSholat)
-                addView(cbJadwal)
-                addView(cbDeadline)
-                addView(cbMalam)
-                addView(btnFoto)
-                addView(tombolSimpan)
-                addView(Button(this@MainActivity).apply {
+            ))
+            addView(buatKartu(
+                "TAMPILAN & MOTIVASI",
+                pilihBg,
+                cbMalam,
+                btnInterval,
+                btnModeTasbih,
+                had
+            ))
+            addView(buatKartu(
+                "SHOLAT, JADWAL & PENGAJIAN",
+                btnKota,
+                btnHijri,
+                Button(this@MainActivity).apply {
                     text = "Unduh jadwal sholat Kemenag"
                     setOnClickListener { unduhSekarang(this) }
-                })
-                arrayOf("Impor jadwal (.txt)" to REQ_JADWAL, "Impor tugas (.txt)" to REQ_TUGAS).forEach { (judul, kode) ->
-                    addView(Button(this@MainActivity).apply {
-                        text = judul
-                        setOnClickListener {
-                            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), kode)
-                        }
-                    })
+                },
+                Button(this@MainActivity).apply {
+                    text = "Impor jadwal kuliah/mengajar (.txt)"
+                    setOnClickListener { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_JADWAL) }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Impor pengajian Gondanglegi (.txt)"
+                    setOnClickListener { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_PENGAJIAN) }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Edit jadwal pengajian manual"
+                    setOnClickListener { dialogEditPengajian() }
                 }
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    addView(Button(this@MainActivity).apply {
-                        text = "Backup (.json)"
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        setOnClickListener {
-                            val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "application/json"
-                                putExtra(Intent.EXTRA_TITLE, "jadwalwidget-backup.json")
-                            }
-                            startActivityForResult(i, REQ_BACKUP)
-                        }
-                    })
-                    addView(Button(this@MainActivity).apply {
-                        text = "Restore (.json)"
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        setOnClickListener {
-                            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_RESTORE)
-                        }
-                    })
-                })
-                addView(had)
-                addView(Button(this@MainActivity).apply {
-                    text = "Simpan semua & kutipan"
-                    setOnClickListener { simpanSemua(pasangWidget = false) }
-                })
-                addView(Button(this@MainActivity).apply {
+            ))
+            addView(buatKartu("PENGINGAT NOTIFIKASI", cbSholat, cbJadwal, cbDeadline))
+            addView(buatKartu(
+                "BACKUP, PERFORMA & UPDATE",
+                barisBackup,
+                Button(this@MainActivity).apply {
                     text = "Pintasan Performa HP"
                     setOnClickListener { dialogPerforma() }
-                })
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    addView(Button(this@MainActivity).apply {
-                        text = "Cek Update GitHub"
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        setOnClickListener { cekUpdateSekarang() }
-                    })
-                    addView(Button(this@MainActivity).apply {
-                        text = "Set Repo"
-                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                        setOnClickListener { dialogSetRepo() }
-                    })
-                })
-                addView(tvStat)
+                },
+                barisUpdate
+            ))
+
+            addView(Button(this@MainActivity).apply {
+                text = "Simpan & Tutup (Pasang Widget)"
+                setTextColor(0xFF0A1428.toInt())
+                typeface = Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply {
+                    setColor(0xFFFCD34D.toInt())
+                    cornerRadius = 18f
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = 8; bottomMargin = 14 }
+                setOnClickListener { simpanSemua(pasangWidget = true) }
             })
+            addView(tvStat)
+            addView(TextView(this@MainActivity).apply {
+                text = "Versi terpasang: ${versiTerpasang(this@MainActivity)}"
+                textSize = 12f
+                setTextColor(0xFF94A3B8.toInt())
+                gravity = Gravity.CENTER
+                setPadding(0, 6, 0, 8)
+            })
+        }
+
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(0xFF0A1428.toInt())
+            addView(root)
         })
+
         if (intent.getBooleanExtra("cek_update", false)) {
             cekUpdateSekarang()
         }
+    }
+
+    private fun dialogEditPengajian() {
+        val pref = getSharedPreferences("w", 0)
+        val input = EditText(this).apply {
+            hint = "Contoh: Ahad|06.00|Tafsir Al-Quran - Ust. Ahmad"
+            setText(pref.getString("pengajian", ""))
+            minLines = 5
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Jadwal Pengajian Masjid Besar Gondanglegi")
+            .setView(input)
+            .setPositiveButton("Simpan") { _, _ ->
+                val hasil = bacaPengajian(input.text.toString())
+                pref.edit().putString("pengajian", hasil).apply()
+                segarkanWidget(this)
+                Toast.makeText(this, "Jadwal pengajian disimpan", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun mintaIzinNotif() {
@@ -414,16 +528,16 @@ class MainActivity : Activity() {
         val c = ComponentName(this, JadwalWidget::class.java)
         val ids = m.getAppWidgetIds(c)
         if (pasangWidget && ids.isEmpty()) m.requestPinAppWidget(c, null, null)
-        else if (ids.isNotEmpty()) JadwalWidget().onUpdate(this, m, ids)
+        else segarkanWidget(this)
         PengingatReceiver.jadwalkan(this)
-        perbaruiStatistik()
         Toast.makeText(this, "Semua perubahan tersimpan", Toast.LENGTH_SHORT).show()
+        finish()
     }
 
     private fun dialogSetRepo() {
         val pref = getSharedPreferences("w", 0)
         val input = EditText(this).apply {
-            hint = "owner/nama-repo (mis: wahyu/JadwalWidget-v21)"
+            hint = "owner/nama-repo (mis: Prihantowahyu/Widget-Redmi13c)"
             setText(pref.getString("github_repo", ""))
         }
         AlertDialog.Builder(this)
@@ -548,7 +662,7 @@ class MainActivity : Activity() {
         val uri = data?.data ?: return
         if (resultCode != RESULT_OK) return
         when (requestCode) {
-            REQ_JADWAL, REQ_TUGAS -> impor(requestCode, uri)
+            REQ_JADWAL, REQ_TUGAS, REQ_PENGAJIAN -> impor(requestCode, uri)
             REQ_BACKUP -> backupKe(uri)
             REQ_RESTORE -> restoreDari(uri)
             REQ_FOTO -> simpanFoto(uri)
@@ -616,25 +730,36 @@ class MainActivity : Activity() {
         }
         val pref = getSharedPreferences("w", 0)
         val pesan: String
-        if (kode == REQ_JADWAL) {
-            val hasil = bacaJadwalInfo(teks)
-            val jumlah = hasil.jadwal.values.sumOf { it.size }
-            if (jumlah == 0) {
-                Toast.makeText(this, "Tidak ada jadwal yang terbaca, jadwal lama tetap dipakai", Toast.LENGTH_LONG).show()
-                return
+        when (kode) {
+            REQ_JADWAL -> {
+                val hasil = bacaJadwalInfo(teks)
+                val jumlah = hasil.jadwal.values.sumOf { it.size }
+                if (jumlah == 0) {
+                    Toast.makeText(this, "Tidak ada jadwal yang terbaca, jadwal lama tetap dipakai", Toast.LENGTH_LONG).show()
+                    return
+                }
+                pref.edit().putString("jadwal", teks).apply()
+                pesan = "$jumlah jadwal diimpor" + if (hasil.dilewati > 0) " (${hasil.dilewati} baris salah dilewati)" else ""
             }
-            pref.edit().putString("jadwal", teks).apply()
-            pesan = "$jumlah jadwal diimpor" + if (hasil.dilewati > 0) " (${hasil.dilewati} baris salah dilewati)" else ""
-        } else {
-            val hasil = bacaTugasInfo(teks)
-            // Cegah salah pilih file jadwal
-            if (hasil.jumlah == 0 || bacaJadwal(teks).isNotEmpty()) {
-                Toast.makeText(this, "Bukan file tugas, catatan lama tetap dipakai", Toast.LENGTH_LONG).show()
-                return
+            REQ_PENGAJIAN -> {
+                val hasil = bacaPengajian(teks)
+                if (hasil.isBlank()) {
+                    Toast.makeText(this, "File pengajian kosong", Toast.LENGTH_LONG).show()
+                    return
+                }
+                pref.edit().putString("pengajian", hasil).apply()
+                pesan = "${hasil.lines().size} jadwal pengajian diimpor"
             }
-            pref.edit().putString("note", hasil.teks).apply()
-            isi.setText(hasil.teks)
-            pesan = "${hasil.jumlah} tugas diimpor" + if (hasil.dilewati > 0) " (${hasil.dilewati} tanggal invalid dilewati)" else ""
+            else -> {
+                val hasil = bacaTugasInfo(teks)
+                if (hasil.jumlah == 0 || bacaJadwal(teks).isNotEmpty()) {
+                    Toast.makeText(this, "Bukan file tugas, catatan lama tetap dipakai", Toast.LENGTH_LONG).show()
+                    return
+                }
+                pref.edit().putString("note", hasil.teks).apply()
+                isi.setText(hasil.teks)
+                pesan = "${hasil.jumlah} tugas diimpor" + if (hasil.dilewati > 0) " (${hasil.dilewati} tanggal invalid dilewati)" else ""
+            }
         }
         segarkanWidget(this)
         PengingatReceiver.jadwalkan(this)
@@ -670,5 +795,6 @@ class MainActivity : Activity() {
         private const val REQ_TUGAS = 3
         private const val REQ_BACKUP = 4
         private const val REQ_RESTORE = 5
+        private const val REQ_PENGAJIAN = 6
     }
 }
