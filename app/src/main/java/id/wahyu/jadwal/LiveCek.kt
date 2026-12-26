@@ -10,13 +10,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-data class ChannelLive(val nama: String, val handle: String, val url: String)
+data class ChannelLive(val nama: String, val handle: String, val url: String, val platform: String = "yt")
 
 val DAFTAR_CHANNEL_LIVE = listOf(
-    ChannelLive("Masjid Besar Gondanglegi", "@masjidbesargondanglegi6031", "https://www.youtube.com/@masjidbesargondanglegi6031/live"),
-    ChannelLive("Muhammad Ali Rahbini", "@muhammadalirahbiniofficial", "https://www.youtube.com/@muhammadalirahbiniofficial/live"),
-    ChannelLive("Rihabuna", "@rihabuna2586", "https://www.youtube.com/@rihabuna2586/live"),
-    ChannelLive("Prihantowhy", "@prihantowhy", "https://www.youtube.com/@prihantowhy/live")
+    ChannelLive("Masjid Besar Gondanglegi", "@masjidbesargondanglegi6031", "https://www.youtube.com/@masjidbesargondanglegi6031/live", "yt"),
+    ChannelLive("Muhammad Ali Rahbini", "@muhammadalirahbiniofficial", "https://www.youtube.com/@muhammadalirahbiniofficial/live", "yt"),
+    ChannelLive("Rihabuna", "@rihabuna2586", "https://www.youtube.com/@rihabuna2586/live", "yt"),
+    ChannelLive("Prihantowhy", "@prihantowhy", "https://www.youtube.com/@prihantowhy/live", "yt"),
+    ChannelLive("Ust. Halimah (TikTok)", "@ustadzahhalimahfans.id", "https://www.tiktok.com/@ustadzahhalimahfans.id/live", "tt")
 )
 
 private fun ambilHtmlRingkas(alamat: String): String {
@@ -48,6 +49,13 @@ private fun ambilHtmlRingkas(alamat: String): String {
 private fun cekSatuChannelLive(ch: ChannelLive): Pair<String, String>? {
     val html = runCatching { ambilHtmlRingkas(ch.url) }.getOrDefault("")
     if (html.isEmpty()) return null
+    if (ch.platform == "tt") {
+        // Cek status live TikTok dari data JSON halaman /live (status 2 = sedang live).
+        // Bila TikTok menampilkan halaman verifikasi/tanpa data room, kembalikan null dengan aman.
+        val sedangLiveTt = html.contains("\"liveRoomInfo\"") &&
+            Regex(""""status"\s*:\s*2\b""").containsMatchIn(html)
+        return if (sedangLiveTt) ch.nama to ch.url else null
+    }
     val sedangLive = html.contains("\"isLiveNow\":true")
     if (!sedangLive) return null
     val canonical = Regex("""<link rel="canonical" href="(https://www\.youtube\.com/watch\?v=[^"]+)"""")
