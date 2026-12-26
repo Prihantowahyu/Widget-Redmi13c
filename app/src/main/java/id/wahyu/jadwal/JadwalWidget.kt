@@ -183,10 +183,15 @@ class JadwalWidget : AppWidgetProvider() {
         val tampilList = if (besok) jadwal[hariBesok].orEmpty() else list
         val judulJadwal = if (besok) "JADWAL BESOK (${hari[hariBesok - 1].uppercase()})" else "JADWAL HARI INI"
         val isi = if (tampilList.isEmpty()) "Tidak ada jadwal" else tampilList.joinToString("<br>") {
+            val mMulai = menitJam(it.mulai)
+            val mSelesai = menitJam(it.selesai)
             val teks = "${it.mulai}&nbsp;&nbsp;${TextUtils.htmlEncode(it.nama)}"
-            if (!besok && menit >= menitJam(it.selesai)) "<font color='#94A3B8'>✓ $teks</font>"
-            else if (!besok && menit >= menitJam(it.mulai)) "<font color='#5EEAD4'><b>▶ $teks</b></font>"
-            else "• $teks"
+            if (!besok && menit >= mSelesai) "<font color='#94A3B8'>✓ $teks</font>"
+            else if (!besok && menit >= mMulai) {
+                val sisaMnt = mSelesai - menit
+                val labelSisa = if (sisaMnt >= 60) "${sisaMnt / 60}j ${sisaMnt % 60}m" else "${sisaMnt} mnt"
+                "<font color='#5EEAD4'><b>▶ $teks</b></font> <font color='#FCD34D'>(sisa $labelSisa)</font>"
+            } else "• $teks"
         }
         v.setTextViewText(
             R.id.jadwal,
@@ -219,7 +224,9 @@ class JadwalWidget : AppWidgetProvider() {
         }
 
         val latar = intArrayOf(R.drawable.bg0, R.drawable.bg1, R.drawable.bg2)
-        v.setInt(R.id.root, "setBackgroundResource", latar[pref.getInt("bg", 1).coerceIn(0, 2)])
+        val malamOtomatis = pref.getBoolean("mode_malam", false) && (menit >= 21 * 60 || menit < 4 * 60 + 30)
+        val bgIdx = if (malamOtomatis) 2 else pref.getInt("bg", 1).coerceIn(0, 2)
+        v.setInt(R.id.root, "setBackgroundResource", latar[bgIdx])
 
         val puasaHariIni = labelPuasaSunnah(today, koreksi)
         val puasaText = if (puasaHariIni != null) {
@@ -271,6 +278,7 @@ class JadwalWidget : AppWidgetProvider() {
 
         val pi = pendingUpdate(context, ids)
         v.setOnClickPendingIntent(R.id.clock, pi)
+        v.setOnClickPendingIntent(R.id.btn_refresh, pi)
         val jeda = ((menitBerikut(menit, target, list) - menit) * 60000L - now.get(Calendar.SECOND) * 1000L)
             .coerceAtLeast(15000L)
         val alarm = context.getSystemService(AlarmManager::class.java)
@@ -306,15 +314,20 @@ class JadwalWidget : AppWidgetProvider() {
         val modeTasbih = pref.getInt("tasbih_mode", 0)
         v.setTextViewText(R.id.tasbih, teksTasbih(pref.getInt("tasbih", 0), modeTasbih))
         v.setOnClickPendingIntent(R.id.tasbih, aksi(40, Intent(context, JadwalWidget::class.java).setAction("tasbih")))
-        v.setOnClickPendingIntent(R.id.ulang, aksi(41, Intent(context, JadwalWidget::class.java).setAction("ulang")))
+        v.setOnClickPendingIntent(
+            R.id.ulang,
+            PendingIntent.getActivity(
+                context, 41, Intent(context, KonfirmasiTasbihActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
 
         SunnahWidget().isi(context, v, today, pref)
 
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
-        val halaman = intArrayOf(R.id.page0, R.id.page1, R.id.page2)
+        v.setDisplayedChild(R.id.flipper, aktifTab)
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
             val aktifIni = i == aktifTab
-            v.setViewVisibility(halaman[i], if (aktifIni) View.VISIBLE else View.GONE)
             v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
             v.setInt(id, "setBackgroundResource", if (aktifIni) R.drawable.tab_on else 0)
             v.setOnClickPendingIntent(id, aksi(30 + i, Intent(context, JadwalWidget::class.java).setAction("tab$i")))

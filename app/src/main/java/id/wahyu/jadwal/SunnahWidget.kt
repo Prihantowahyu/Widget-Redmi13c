@@ -165,5 +165,12 @@ class SunnahWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         )
+        v.setOnClickPendingIntent(
+            R.id.btn_doa,
+            PendingIntent.getActivity(
+                context, 71, Intent(context, DoaActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
     }
 }

@@ -43,7 +43,9 @@ class MiniWidget : AppWidgetProvider() {
 
         val v = RemoteViews(context.packageName, R.layout.widget_mini)
         val latar = intArrayOf(R.drawable.bg0, R.drawable.bg1, R.drawable.bg2)
-        v.setInt(R.id.mini_root, "setBackgroundResource", latar[pref.getInt("bg", 1).coerceIn(0, 2)])
+        val malamOtomatis = pref.getBoolean("mode_malam", false) && (menit >= 21 * 60 || menit < 4 * 60 + 30)
+        val bgIdx = if (malamOtomatis) 2 else pref.getInt("bg", 1).coerceIn(0, 2)
+        v.setInt(R.id.mini_root, "setBackgroundResource", latar[bgIdx])
         v.setTextViewText(R.id.mini_tgl, "${hari[day - 1]}, ${today.dayOfMonth} ${bulan[today.monthValue - 1]}")
 
         val kota = kotaAktif(pref)

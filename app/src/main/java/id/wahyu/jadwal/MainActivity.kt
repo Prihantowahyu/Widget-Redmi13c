@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var cbSholat: CheckBox
     private lateinit var cbJadwal: CheckBox
     private lateinit var cbDeadline: CheckBox
+    private lateinit var cbMalam: CheckBox
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -141,6 +142,10 @@ class MainActivity : Activity() {
             isChecked = pref.getBoolean("ingat_deadline", false)
             setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
         }
+        cbMalam = CheckBox(this).apply {
+            text = "Mode malam otomatis (21:00–04:30 pekat)"
+            isChecked = pref.getBoolean("mode_malam", false)
+        }
 
         val btnTambahTugas = Button(this).apply {
             text = "+ Tambah tugas cepat"
@@ -192,6 +197,7 @@ class MainActivity : Activity() {
                 addView(cbSholat)
                 addView(cbJadwal)
                 addView(cbDeadline)
+                addView(cbMalam)
                 addView(btnFoto)
                 addView(tombolSimpan)
                 addView(Button(this@MainActivity).apply {
@@ -351,6 +357,7 @@ class MainActivity : Activity() {
             .putBoolean("ingat_sholat", cbSholat.isChecked)
             .putBoolean("ingat_jadwal", cbJadwal.isChecked)
             .putBoolean("ingat_deadline", cbDeadline.isChecked)
+            .putBoolean("mode_malam", cbMalam.isChecked)
             .also { e -> kolom.forEach { e.putString(it.hint.toString(), it.text.toString().trim()) } }
             .apply()
 
