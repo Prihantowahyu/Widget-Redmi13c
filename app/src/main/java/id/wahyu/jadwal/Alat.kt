@@ -191,7 +191,17 @@ fun teksBannerHarian(hariIni: LocalDate, menit: Int): String? {
     }
 }
 
-const val PENGAJIAN_DEFAULT = "Belum ada jadwal diimpor.\nFormat .txt: Hari|Jam|Kajian / Pemateri\n(Atau ketuk ⚙ → Impor pengajian .txt)"
+const val PENGAJIAN_DEFAULT = """• Senin (Ba'da Subuh) — Qultum Subuh (Ust. H. Fahrur Razi)
+• Senin (Ba'da Maghrib) — Majlis Ta'lim (Al Habib Muhsin bin Al Hamid)
+• Selasa (Ba'da Subuh) — Qultum Subuh (Ust. H. Asyari Rochman)
+• Selasa Wage (Selapanan) — Kitab Al-Hikam (KH. Imron Jamil, Jombang)
+• Rabu (Ba'da Subuh) — Qultum Subuh (Ust. H. Fauzi Rahbini)
+• Rabu (Ba'da Maghrib) — Shofwatut Tafasir (KH. Mahfudz Sattar)
+• Kamis (Ba'da Subuh) — Qultum Subuh (Ust. Luqman Nawawi)
+• Jumat (Ba'da Subuh) — Qultum Subuh (Pemateri bergilir)
+• Jumat (Ba'da Maghrib) — Tanbihul Mughtarin (Ust. H. Ali Rahbini)
+• Sabtu (Ba'da Maghrib) — Qurrotul 'Ain (Ust. H. Zainullah)
+• Ahad (Berkala) — Tanqihul Qoul / Majelis Keputrian & Khotmil Qur'an"""
 
 // Rapikan file pengajian.txt (mendukung "Hari|Jam|Kajian" maupun teks bebas per baris)
 fun bacaPengajian(teks: String): String = teks.removePrefix("\uFEFF").lines()

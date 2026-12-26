@@ -25,6 +25,7 @@ class BootReceiver : BroadcastReceiver() {
             segarkanWidget(context)
             PengingatReceiver.jadwalkan(context)
             runCatching { UnduhJob.pasang(context) }
+            runCatching { LiveJob.pasang(context) }
         }
     }
 }

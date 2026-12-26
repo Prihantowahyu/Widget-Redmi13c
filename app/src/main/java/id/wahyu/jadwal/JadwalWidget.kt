@@ -66,6 +66,7 @@ class JadwalWidget : AppWidgetProvider() {
         context.getSystemService(AlarmManager::class.java).cancel(pendingUpdate(context, intArrayOf()))
         PengingatReceiver.batalkan(context)
         UnduhJob.batal(context)
+        LiveJob.batal(context)
         super.onDisabled(context)
     }
 
@@ -83,6 +84,15 @@ class JadwalWidget : AppWidgetProvider() {
             "tab0", "tab1", "tab2" -> {
                 data.edit().putInt("tab", intent.action!!.last().digitToInt()).apply()
                 segarkanWidget(context)
+            }
+            "refresh_manual" -> {
+                segarkanWidget(context)
+                val appCtx = context.applicationContext
+                kotlin.concurrent.thread {
+                    if (runCatching { cekSemuaLiveYoutube(appCtx) }.getOrDefault(false)) {
+                        segarkanWidget(appCtx)
+                    }
+                }
             }
             "tasbih", "ulang" -> {
                 val mode = data.getInt("tasbih_mode", 0)
@@ -148,6 +158,28 @@ class JadwalWidget : AppWidgetProvider() {
         val (waktu, resmi) = pilihWaktu(simpanan, today.toString(), sholat(now, kota.lat, kota.lon, kota.tz))
         val s = waktu.copyOf(6)
         runCatching { UnduhJob.pasang(context) }
+        runCatching { LiveJob.pasang(context) }
+
+        val liveRaw = pref.getString("yt_live", "").orEmpty().trim()
+        val liveList = liveRaw.lines().mapNotNull { b ->
+            val p = b.split("|")
+            if (p.size >= 2 && p[0].isNotBlank() && p[1].isNotBlank()) p[0] to p[1] else null
+        }
+        if (liveList.isNotEmpty()) {
+            val teksLive = "🔴 LIVE: " + liveList.joinToString("  •  ") { it.first }
+            v.setTextViewText(R.id.box_live, teksLive)
+            v.setViewVisibility(R.id.box_live, View.VISIBLE)
+            val bukaLive = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(liveList.first().second))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            v.setOnClickPendingIntent(
+                R.id.box_live,
+                PendingIntent.getActivity(
+                    context, 75, bukaLive, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        } else {
+            v.setViewVisibility(R.id.box_live, View.GONE)
+        }
 
         var n = s.indexOfFirst { it > menit }
         val target: Int
@@ -282,7 +314,6 @@ class JadwalWidget : AppWidgetProvider() {
 
         val pi = pendingUpdate(context, ids)
         v.setOnClickPendingIntent(R.id.clock, pi)
-        v.setOnClickPendingIntent(R.id.btn_refresh, pi)
         val jedaJadwal = ((menitBerikut(menit, target, list) - menit) * 60000L - now.get(Calendar.SECOND) * 1000L)
             .coerceAtLeast(15000L)
         val intervalMnt = pref.getInt("kutipan_interval", 15)
@@ -310,6 +341,7 @@ class JadwalWidget : AppWidgetProvider() {
             context, kode, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         v.setOnClickPendingIntent(R.id.profil, aksi(1, Intent(context, JadwalWidget::class.java).setAction("profil")))
+        v.setOnClickPendingIntent(R.id.btn_refresh, aksi(42, Intent(context, JadwalWidget::class.java).setAction("refresh_manual")))
         v.setOnClickPendingIntent(R.id.btn_key, aksi(12, Intent(context, JadwalWidget::class.java).setAction("toggle_key")))
         val kotak = intArrayOf(R.id.k0, R.id.k1, R.id.k2, R.id.k3)
         arrayOf("NIM", "KEY", "PRODI", "TELP").forEachIndexed { idx, label ->
