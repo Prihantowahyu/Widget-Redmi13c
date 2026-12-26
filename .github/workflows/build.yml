@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,3 +14,11 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: JadwalWidget-apk, path: app/build/outputs/apk/debug/app-debug.apk }
+      - name: Publish GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v21.${{ github.run_number }}
+          name: JadwalWidget v21.${{ github.run_number }}
+          body: Update otomatis dari commit ${{ github.sha }}
+          files: app/build/outputs/apk/debug/app-debug.apk
