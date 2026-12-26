@@ -25,7 +25,7 @@ import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
 import java.time.LocalDate
 
-const val AWAL = "26/12 Presentasi Sholat Jenazah & Fardhu\n26/12 Presentasi kegiatan Kemuhammadiyahan\nSelasa: Mengajar XI TKJ 3 + Imam Dzuhur"
+const val AWAL = "26/12 Presentasi Sholat Jenazah & Fardhu\n26/12 Presentasi kegiatan Kemuhammadiyahan"
 
 const val TELP = "087775600462"
 
@@ -72,7 +72,7 @@ class JadwalWidget : AppWidgetProvider() {
             v.setViewVisibility(R.id.foto, View.VISIBLE)
         }
         val h = HijrahDate.now()
-        v.setTextViewText(R.id.judul, "${hari[day - 1]}, ${now.get(Calendar.DAY_OF_MONTH)} ${bulan[now.get(Calendar.MONTH)]} ${now.get(Calendar.YEAR)} • ${h.get(ChronoField.DAY_OF_MONTH)} ${hb[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)} H")
+        v.setTextViewText(R.id.judul, "${hari[day - 1]}, ${now.get(Calendar.DAY_OF_MONTH)} ${bulan[now.get(Calendar.MONTH)]} ${now.get(Calendar.YEAR)}\n${h.get(ChronoField.DAY_OF_MONTH)} ${hb[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)} H")
         val sapa = when (menit / 60) { in 4..10 -> "pagi"; in 11..14 -> "siang"; in 15..17 -> "sore"; else -> "malam" }
         v.setTextViewText(R.id.salam, "Selamat $sapa, Pak Wahyu")
 
@@ -94,7 +94,7 @@ class JadwalWidget : AppWidgetProvider() {
 
         fun m(t: String) = t.substring(0, 2).toInt() * 60 + t.substring(3).toInt()
         val list = JADWAL[day].orEmpty()
-        val isi = if (list.isEmpty()) "Tidak ada kuliah" else list.joinToString("<br>") {
+        val isi = if (list.isEmpty()) "Tidak ada jadwal" else list.joinToString("<br>") {
             val teks = "${it.mulai}&nbsp;&nbsp;${TextUtils.htmlEncode(it.nama)}"
             if (menit >= m(it.selesai)) "<font color='#94A3B8'>✓ $teks</font>"
             else if (menit >= m(it.mulai)) "<font color='#5EEAD4'><b>▶ $teks</b></font>"
