@@ -17,6 +17,7 @@ import android.os.StatFs
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.text.Html
 import android.text.TextUtils
 import android.view.View
@@ -244,9 +245,28 @@ class JadwalWidget : AppWidgetProvider() {
         val lab = arrayOf("Baterai", "RAM", "Memori")
         val tid = intArrayOf(R.id.t0, R.id.t1, R.id.t2)
         val bid = intArrayOf(R.id.b0, R.id.b1, R.id.b2)
+        val mid = intArrayOf(R.id.m0, R.id.m1, R.id.m2)
+        val aksiPengaturan = arrayOf(
+            Settings.ACTION_BATTERY_SAVER_SETTINGS,
+            Settings.ACTION_APPLICATION_SETTINGS,
+            Settings.ACTION_INTERNAL_STORAGE_SETTINGS
+        )
+        val warnaStatus = intArrayOf(
+            when { bat <= 20 -> 0xFFFCA5A5.toInt(); bat <= 35 -> 0xFFFCD34D.toInt(); else -> 0xFFDCEBFF.toInt() },
+            when { ramPct >= 85 -> 0xFFFCA5A5.toInt(); ramPct >= 75 -> 0xFFFCD34D.toInt(); else -> 0xFFDCEBFF.toInt() },
+            when { diskPct >= 90 -> 0xFFFCA5A5.toInt(); diskPct >= 80 -> 0xFFFCD34D.toInt(); else -> 0xFFDCEBFF.toInt() }
+        )
         for (i in 0..2) {
             v.setTextViewText(tid[i], "${lab[i]} ${nilai[i]}%")
+            v.setTextColor(tid[i], warnaStatus[i])
             v.setProgressBar(bid[i], 100, nilai[i], false)
+            val setIntent = Intent(aksiPengaturan[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            v.setOnClickPendingIntent(
+                mid[i],
+                PendingIntent.getActivity(
+                    context, 60 + i, setIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
         }
 
         val pi = pendingUpdate(context, ids)

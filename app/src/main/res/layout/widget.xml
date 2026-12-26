@@ -44,15 +44,15 @@
 <TextView android:id="@+id/banner" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="14sp" android:textColor="#FDE68A" android:layout_marginTop="7dp" android:gravity="center" android:visibility="gone"/>
 <TextView android:id="@+id/puasa" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="16sp" android:textColor="#86EFAC" android:layout_marginTop="7dp" android:gravity="center"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="9dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:paddingHorizontal="4dp">
+<LinearLayout android:id="@+id/m0" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:paddingHorizontal="4dp">
 <TextView android:id="@+id/t0" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="14sp" android:textColor="#DCEBFF" />
 <ProgressBar android:id="@+id/b0" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="7dp" android:layout_marginTop="2dp" android:progressDrawable="@drawable/bar"/>
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:paddingHorizontal="4dp">
+<LinearLayout android:id="@+id/m1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:paddingHorizontal="4dp">
 <TextView android:id="@+id/t1" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="14sp" android:textColor="#DCEBFF" />
 <ProgressBar android:id="@+id/b1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="7dp" android:layout_marginTop="2dp" android:progressDrawable="@drawable/bar"/>
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:paddingHorizontal="4dp">
+<LinearLayout android:id="@+id/m2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:paddingHorizontal="4dp">
 <TextView android:id="@+id/t2" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="14sp" android:textColor="#DCEBFF" />
 <ProgressBar android:id="@+id/b2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="7dp" android:layout_marginTop="2dp" android:progressDrawable="@drawable/bar"/>
 </LinearLayout>
@@ -79,6 +79,7 @@
 <TextView android:id="@+id/s4" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="#FFFFFF" android:paddingVertical="3dp"/>
 <TextView android:id="@+id/s5" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="#FFFFFF" android:paddingVertical="3dp"/>
 </LinearLayout>
+<TextView android:id="@+id/btn_jalalah" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:paddingHorizontal="12dp" android:paddingVertical="9dp" android:gravity="center" android:background="@drawable/gold" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="15sp" android:textStyle="bold" android:textColor="#FCD34D" android:text="Dzikir Jalalah (Penguat Iman)  ›"/>
 </LinearLayout>
 <LinearLayout android:id="@+id/page2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/blue" android:paddingHorizontal="12dp" android:paddingVertical="10dp" android:layout_marginTop="10dp">

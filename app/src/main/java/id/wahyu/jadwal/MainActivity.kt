@@ -17,6 +17,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.widget.Button
 import android.widget.CheckBox
@@ -232,9 +233,29 @@ class MainActivity : Activity() {
                     text = "Simpan semua & kutipan"
                     setOnClickListener { simpanSemua(pasangWidget = false) }
                 })
+                addView(Button(this@MainActivity).apply {
+                    text = "Pintasan Performa HP"
+                    setOnClickListener { dialogPerforma() }
+                })
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    addView(Button(this@MainActivity).apply {
+                        text = "Cek Update GitHub"
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        setOnClickListener { cekUpdateSekarang() }
+                    })
+                    addView(Button(this@MainActivity).apply {
+                        text = "Set Repo"
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                        setOnClickListener { dialogSetRepo() }
+                    })
+                })
                 addView(tvStat)
             })
         })
+        if (intent.getBooleanExtra("cek_update", false)) {
+            cekUpdateSekarang()
+        }
     }
 
     private fun mintaIzinNotif() {
@@ -341,6 +362,121 @@ class MainActivity : Activity() {
         PengingatReceiver.jadwalkan(this)
         perbaruiStatistik()
         Toast.makeText(this, "Semua perubahan tersimpan", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun dialogSetRepo() {
+        val pref = getSharedPreferences("w", 0)
+        val input = EditText(this).apply {
+            hint = "owner/nama-repo (mis: wahyu/JadwalWidget-v21)"
+            setText(pref.getString("github_repo", ""))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Repo GitHub untuk Auto-Update")
+            .setView(input)
+            .setPositiveButton("Simpan") { _, _ ->
+                val repo = input.text.toString().trim()
+                pref.edit().putString("github_repo", repo).remove("notif_update_tag").apply()
+                Toast.makeText(this, if (repo.isEmpty()) "Auto-update dinonaktifkan" else "Repo disimpan: $repo", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun cekUpdateSekarang() {
+        val pref = getSharedPreferences("w", 0)
+        val repo = pref.getString("github_repo", "").orEmpty().trim()
+        if (repo.isEmpty()) {
+            Toast.makeText(this, "Isi dulu nama repo GitHub", Toast.LENGTH_SHORT).show()
+            dialogSetRepo()
+            return
+        }
+        Toast.makeText(this, "Mengecek update dari GitHub...", Toast.LENGTH_SHORT).show()
+        val refAct = WeakReference(this)
+        val terpasang = versiTerpasang(this)
+        thread {
+            val hasil = try { cekUpdateGithub(repo) to null } catch (e: Exception) { null to e }
+            val act = refAct.get() ?: return@thread
+            if (act.isFinishing || act.isDestroyed) return@thread
+            act.runOnUiThread {
+                if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                val (info, err) = hasil
+                if (err != null) {
+                    Toast.makeText(act, "Gagal cek update: ${err.message}", Toast.LENGTH_LONG).show()
+                } else if (info == null) {
+                    Toast.makeText(act, "Belum ada rilis APK di GitHub", Toast.LENGTH_LONG).show()
+                } else if (!adaVersiBaru(info.tag, terpasang)) {
+                    Toast.makeText(act, "Sudah versi terbaru ($terpasang)", Toast.LENGTH_SHORT).show()
+                } else {
+                    val catatan = info.catatan.take(240).ifEmpty { "Pembaruan tersedia dari GitHub Releases." }
+                    AlertDialog.Builder(act)
+                        .setTitle("Update Tersedia: ${info.nama}")
+                        .setMessage("Terpasang: $terpasang\nTerbaru: ${info.tag}\n\n$catatan")
+                        .setPositiveButton("Unduh & Pasang") { _, _ -> act.mulaiUnduhUpdate(info) }
+                        .setNegativeButton("Nanti", null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun mulaiUnduhUpdate(info: InfoUpdate) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, "Izinkan pasang aplikasi dari sumber ini dulu", Toast.LENGTH_LONG).show()
+            val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+            startActivity(i)
+            return
+        }
+        Toast.makeText(this, "Mengunduh ${info.tag}...", Toast.LENGTH_SHORT).show()
+        val appCtx = applicationContext
+        val refAct = WeakReference(this)
+        thread {
+            val err = try {
+                unduhApkUpdate(appCtx, info.apkUrl)
+                null
+            } catch (e: Exception) {
+                e
+            }
+            val act = refAct.get() ?: return@thread
+            if (act.isFinishing || act.isDestroyed) return@thread
+            act.runOnUiThread {
+                if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                if (err != null) {
+                    Toast.makeText(act, "Gagal mengunduh: ${err.message}", Toast.LENGTH_LONG).show()
+                } else {
+                    act.getSharedPreferences("w", 0).edit()
+                        .putString("pending_versi_tag", info.tag)
+                        .apply()
+                    pasangApkUpdate(act)
+                }
+            }
+        }
+    }
+
+    private fun dialogPerforma() {
+        val opsi = arrayOf(
+            "Penyimpanan (bersihkan cache/file besar)",
+            "Daftar Aplikasi (cek aplikasi berat)",
+            "Penghemat Baterai",
+            "Opsi Pengembang (Skala Animasi 0.5x)"
+        )
+        val aksi = arrayOf(
+            Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
+            Settings.ACTION_APPLICATION_SETTINGS,
+            Settings.ACTION_BATTERY_SAVER_SETTINGS,
+            Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Pintasan Performa Asli Android")
+            .setItems(opsi) { _, i ->
+                try {
+                    startActivity(Intent(aksi[i]))
+                } catch (_: Exception) {
+                    val pesan = if (i == 3) "Aktifkan Opsi Pengembang dulu di Tentang Ponsel" else "Menu tidak tersedia di perangkat ini"
+                    Toast.makeText(this, pesan, Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
     }
 
     private fun perbaruiStatistik() {

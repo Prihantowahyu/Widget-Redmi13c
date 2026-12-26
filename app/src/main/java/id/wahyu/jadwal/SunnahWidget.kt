@@ -47,6 +47,9 @@ SUNNAH|HR. Muslim No. 2702|Sesungguhnya aku beristighfar kepada Allah seratus ka
 SUNNAH|HR. Muslim No. 597|Bertasbih, bertahmid, dan bertakbir 33 kali setelah shalat menjadi sebab diampuninya dosa.|Dzikir Ba'da Shalat - Jangan buru-buru beranjak setelah salam.
 SUNNAH|HR. Bukhari No. 2311|Bacalah Ayat Kursi ketika hendak tidur, engkau akan dijaga sampai pagi.|Ayat Kursi - Baca sebelum memejamkan mata.
 SUNNAH|HR. Tirmidzi No. 1956|Senyummu kepada saudaramu adalah sedekah.|Senyum - Sambut murid dan rekan dengan senyum.
+DZIKIR|Dzikir Jalalah (1/3)|لَا إِلٰهَ إِلَّا اللّٰهُ الْمَوْجُوْدُ فِيْ كُلِّ زَمَانٍ • الْمَعْبُوْدُ فِيْ كُلِّ مَكَانٍ • الْمَذْكُوْرُ بِكُلِّ لِسَانٍ|Tiada Tuhan selain Allah yang ada di setiap waktu, disembah di setiap tempat, dan disebut di setiap lisan.
+DZIKIR|Dzikir Jalalah (2/3)|لَا إِلٰهَ إِلَّا اللّٰهُ الْمَعْرُوْفُ بِالْإِحْسَانِ • كُلَّ يَوْمٍ هُوَ فِيْ شَأْنٍ • الْأَمَانَ الْأَمَانَ مِنْ زَوَالِ الْإِيْمَانِ وَمِنْ فِتْنَةِ الشَّيْطَانِ|Mohon keamanan & keselamatan dari hilangnya iman serta godaan setan.
+DZIKIR|Dzikir Jalalah (3/3)|يَا قَدِيْمَ الْإِحْسَانِ • يَا حَنَّانُ يَا مَنَّانُ • يَا رَحِيْمُ يَا رَحْمٰنُ • يَا غَفُوْرُ يَا غَفَّارُ • اِغْفِرْ لَنَا وَارْحَمْنَا وَأَنْتَ خَيْرُ الرَّاحِمِيْنَ|Ketuk tombol "Dzikir Jalalah (Penguat Iman)" di bawah untuk baca lengkap dengan Arab besar, Latin & artinya.
 """.trim()
 
 val SUNNAH = listOf(
@@ -155,5 +158,12 @@ class SunnahWidget : AppWidgetProvider() {
         }.take(9)
         v.setTextViewText(R.id.pnama, puasa.joinToString("\n") { it.first })
         v.setTextViewText(R.id.ptgl, puasa.joinToString("\n") { it.second })
+        v.setOnClickPendingIntent(
+            R.id.btn_jalalah,
+            PendingIntent.getActivity(
+                context, 70, Intent(context, JalalahActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
     }
 }

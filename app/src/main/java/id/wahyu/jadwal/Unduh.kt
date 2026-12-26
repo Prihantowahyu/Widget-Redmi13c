@@ -108,6 +108,22 @@ class UnduhJob : JobService() {
                     // Tetap pakai hitungan sendiri, dicoba lagi pada putaran berikutnya
                 }
             }
+            // Sekalian cek update GitHub (numpang JobScheduler 12 jam yang sama, nol boros baterai)
+            val pref = getSharedPreferences("w", 0)
+            val repo = pref.getString("github_repo", "").orEmpty().trim()
+            if (repo.isNotEmpty() && pref.getBoolean("auto_cek_update", true)) {
+                try {
+                    val info = cekUpdateGithub(repo)
+                    val terpasang = versiTerpasang(this)
+                    val notifTerakhir = pref.getString("notif_update_tag", "").orEmpty()
+                    if (info != null && adaVersiBaru(info.tag, terpasang) && info.tag != notifTerakhir) {
+                        notifUpdateTersedia(this, info)
+                        pref.edit().putString("notif_update_tag", info.tag).apply()
+                    }
+                } catch (_: Exception) {
+                    // Abaikan jika offline atau belum ada rilis
+                }
+            }
             jobFinished(params, false)
         }
         return true

@@ -8,6 +8,16 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val aksi = intent.action
+        if (aksi == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            val pref = context.getSharedPreferences("w", 0)
+            val pending = pref.getString("pending_versi_tag", null)
+            if (!pending.isNullOrBlank()) {
+                pref.edit()
+                    .putString("versi_tag", pending)
+                    .remove("pending_versi_tag")
+                    .apply()
+            }
+        }
         if (aksi == Intent.ACTION_BOOT_COMPLETED || aksi == Intent.ACTION_MY_PACKAGE_REPLACED) {
             segarkanWidget(context)
             PengingatReceiver.jadwalkan(context)
