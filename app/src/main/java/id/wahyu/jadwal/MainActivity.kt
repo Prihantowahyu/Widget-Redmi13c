@@ -82,6 +82,15 @@ class MainActivity : Activity() {
         pilihBg.setOnClickListener {
             level = (level + 1) % 3
             pilihBg.text = "Transparansi: ${namaBg[level]}"
+            pref.edit().putInt("bg", level).apply()
+            segarkanWidget(this)
+            val jamSekarang = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+            val sedangMalam = jamSekarang >= 21 * 60 || jamSekarang < 4 * 60 + 30
+            if (cbMalam.isChecked && sedangMalam && level != 2) {
+                Toast.makeText(this, "Transparansi disimpan (${namaBg[level]}). Saat ini Mode Malam Otomatis aktif (21:00–04:30), jadi widget tetap Pekat.", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, "Transparansi: ${namaBg[level]}", Toast.LENGTH_SHORT).show()
+            }
         }
 
         fun teksKoreksi() = "Koreksi Hijriah: ${if (koreksi > 0) "+$koreksi" else "$koreksi"} hari"
@@ -145,6 +154,10 @@ class MainActivity : Activity() {
         cbMalam = CheckBox(this).apply {
             text = "Mode malam otomatis (21:00–04:30 pekat)"
             isChecked = pref.getBoolean("mode_malam", false)
+            setOnCheckedChangeListener { _, checked ->
+                pref.edit().putBoolean("mode_malam", checked).apply()
+                segarkanWidget(this@MainActivity)
+            }
         }
 
         val btnTambahTugas = Button(this).apply {
