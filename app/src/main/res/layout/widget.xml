@@ -30,6 +30,7 @@
 <TextView android:id="@+id/p4" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="13sp" android:textColor="#AFC6E8" android:layout_weight="1" android:gravity="center"/>
 <TextView android:id="@+id/p5" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="13sp" android:textColor="#AFC6E8" android:layout_weight="1" android:gravity="center"/>
 </LinearLayout>
+<TextView android:id="@+id/imsak" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="13sp" android:textColor="#AFC6E8" android:gravity="center"/>
 </LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/blue" android:padding="9dp" android:layout_marginTop="10dp">
 <TextView android:id="@+id/jadwal" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="17sp" android:textColor="#FFFFFF" android:lineSpacingExtra="2dp"/>
@@ -51,6 +52,10 @@
 <TextView android:id="@+id/t2" android:layout_width="match_parent" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowRadius="3" android:shadowDy="1" android:textSize="15sp" android:textColor="#AFC6E8" />
 <ProgressBar android:id="@+id/b2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:progressDrawable="@drawable/bar"/>
 </LinearLayout>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
+<TextView android:id="@+id/tasbih" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:padding="10dp" android:textSize="18sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="@drawable/blue"/>
+<TextView android:id="@+id/ulang" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:gravity="center" android:padding="10dp" android:textSize="14sp" android:textColor="#FCA5A5" android:background="@drawable/red" android:text="ULANG"/>
 </LinearLayout>
 </LinearLayout>
 <LinearLayout android:id="@+id/page1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

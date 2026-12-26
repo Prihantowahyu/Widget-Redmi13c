@@ -12,6 +12,10 @@ import android.text.TextUtils
 import android.app.ActivityManager
 import android.app.AlarmManager
 import android.os.BatteryManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.media.AudioAttributes
+import android.widget.Toast
 import android.os.Build
 import android.os.StatFs
 import android.os.SystemClock
@@ -41,6 +45,22 @@ class JadwalWidget : AppWidgetProvider() {
                 val m = AppWidgetManager.getInstance(context)
                 onUpdate(context, m, m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)))
             }
+            "tasbih", "ulang" -> {
+                val n = if (intent.action == "ulang") 0 else data.getInt("tasbih", 0) + 1
+                data.edit().putInt("tasbih", n).apply()
+                // Hanya perbarui teks tasbih supaya ketukan terasa cepat
+                val v = RemoteViews(context.packageName, R.layout.widget)
+                v.setTextViewText(R.id.tasbih, teksTasbih(n))
+                val m = AppWidgetManager.getInstance(context)
+                m.partiallyUpdateAppWidget(m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)), v)
+                selesaiTasbih(n)?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+                    @Suppress("DEPRECATION")
+                    context.getSystemService(Vibrator::class.java).vibrate(
+                        VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE),
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                }
+            }
             else -> super.onReceive(context, intent)
         }
     }
@@ -65,12 +85,16 @@ class JadwalWidget : AppWidgetProvider() {
         v.setTextViewText(R.id.salam, "Selamat $sapa, Pak Wahyu")
 
         val nama = arrayOf("Subuh", "Dhuha", "Dzuhur", "Ashar", "Maghrib", "Isya")
-        val s = sholat(now)
+        val simpanan = context.getSharedPreferences("w", 0).getString("online", "").orEmpty()
+        val (waktu, resmi) = pilihWaktu(simpanan, LocalDate.now().toString(), sholat(now))
+        val s = waktu.copyOf(6)
+        UnduhJob.pasang(context)
         var n = s.indexOfFirst { it > menit }
         val target: Int
         if (n < 0) {
             n = 0
-            target = sholat((now.clone() as Calendar).apply { add(Calendar.DATE, 1) })[0] + 1440
+            val hitungBesok = sholat((now.clone() as Calendar).apply { add(Calendar.DATE, 1) })
+            target = pilihWaktu(simpanan, LocalDate.now().plusDays(1).toString(), hitungBesok).first[0] + 1440
         } else target = s[n]
         val sisa = (target - menit) * 60000L - now.get(Calendar.SECOND) * 1000L
         v.setChronometerCountDown(R.id.hitung, true)
@@ -80,9 +104,16 @@ class JadwalWidget : AppWidgetProvider() {
             v.setTextColor(id, if (i == n) 0xFFFCD34D.toInt() else 0xFFAFC6E8.toInt())
         }
 
+        // Imsak 10 menit sebelum Subuh. Sekitar pergantian bulan Hijriah, ingatkan cek ikhbar rukyat
+        val imsak = waktu[6]
+        val awalBulan = h.get(ChronoField.DAY_OF_MONTH).let { it >= 29 || it == 1 }
+        v.setTextViewText(R.id.imsak, "Imsak %02d.%02d".format(imsak / 60, imsak % 60) +
+            (if (resmi) "  •  Kemenag" else "  •  hitungan sendiri") +
+            if (awalBulan) "\nAwal bulan Hijriah: cek ikhbar LF PBNU" else "")
+
         fun m(t: String) = t.substring(0, 2).toInt() * 60 + t.substring(3).toInt()
-        val simpanan = context.getSharedPreferences("w", 0).getString("jadwal", null)
-        val jadwal = simpanan?.let { bacaJadwal(it) } ?: JADWAL
+        val berkas = context.getSharedPreferences("w", 0).getString("jadwal", null)
+        val jadwal = berkas?.let { bacaJadwal(it) } ?: JADWAL
         val list = jadwal[day].orEmpty()
         // Semua kuliah hari ini selesai: tampilkan jadwal besok
         val besok = list.isNotEmpty() && list.all { menit >= m(it.selesai) }
@@ -156,6 +187,9 @@ class JadwalWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(kotak[n], PendingIntent.getActivity(context, 2 + n, salin,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         }
+        v.setTextViewText(R.id.tasbih, teksTasbih(data.getInt("tasbih", 0)))
+        v.setOnClickPendingIntent(R.id.tasbih, aksi(40, Intent(context, JadwalWidget::class.java).setAction("tasbih")))
+        v.setOnClickPendingIntent(R.id.ulang, aksi(41, Intent(context, JadwalWidget::class.java).setAction("ulang")))
         SunnahWidget().isi(context, v)
         val aktifTab = data.getInt("tab", 0)
         val halaman = intArrayOf(R.id.page0, R.id.page1, R.id.page2)

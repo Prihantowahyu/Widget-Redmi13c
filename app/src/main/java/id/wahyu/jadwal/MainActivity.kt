@@ -48,6 +48,10 @@ class MainActivity : Activity() {
                 }
             })
             addView(tombol)
+            addView(Button(this@MainActivity).apply {
+                text = "Unduh jadwal sholat Kemenag"
+                setOnClickListener { unduhSekarang(this) }
+            })
             arrayOf("Impor jadwal (.txt)" to 2, "Impor tugas (.txt)" to 3).forEach { (judul, kode) ->
                 addView(Button(this@MainActivity).apply {
                     text = judul
@@ -108,6 +112,23 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Foto tersimpan", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Foto gagal dibaca", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun unduhSekarang(b: Button) {
+        b.isEnabled = false
+        Toast.makeText(this, "Mengunduh jadwal...", Toast.LENGTH_SHORT).show()
+        kotlin.concurrent.thread {
+            val pesan = try {
+                "${unduhJadwal(applicationContext)} hari diunduh"
+            } catch (e: Exception) {
+                "Gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(80)}"
+            }
+            runOnUiThread {
+                b.isEnabled = true
+                segarkanWidget(this)
+                Toast.makeText(this, pesan, Toast.LENGTH_LONG).show()
+            }
         }
     }
 

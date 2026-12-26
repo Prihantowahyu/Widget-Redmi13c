@@ -3,7 +3,7 @@ package id.wahyu.jadwal
 import java.util.Calendar
 import kotlin.math.*
 
-// Malang, WIB. Subuh 20°, Isya 18°, disamakan dengan widget PC (tanpa ihtiyat). Hasil: menit sejak 00.00
+// Malang, WIB. Subuh 20°, Isya 18°, disamakan dengan widget PC dengan ihtiyat 2 menit (dibulatkan ke atas). Hasil: menit sejak 00.00
 fun sholat(c: Calendar): IntArray {
     val lat = Math.toRadians(-7.98); val lon = 112.63
     val a = (14 - (c.get(Calendar.MONTH) + 1)) / 12
@@ -20,7 +20,7 @@ fun sholat(c: Calendar): IntArray {
     val dec = asin(sin(e) * sin(l))
     val noon = 720 - eq - lon * 4 + 420
     fun t(alt: Double) = Math.toDegrees(acos((sin(alt) - sin(lat) * sin(dec)) / (cos(lat) * cos(dec)))) * 4
-    fun r(x: Double) = x.roundToInt()
+    fun r(x: Double) = ceil(x).toInt() + 2
     val ashar = atan(1 / (1 + tan(abs(lat - dec))))
     return intArrayOf(r(noon - t(Math.toRadians(-20.0))), r(noon - t(Math.toRadians(3.5))), r(noon),
         r(noon + t(ashar)), r(noon + t(Math.toRadians(-0.833))), r(noon + t(Math.toRadians(-18.0))))
