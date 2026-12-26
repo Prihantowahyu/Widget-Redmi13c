@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
   <application android:label="Jadwal Kuliah" android:icon="@android:drawable/ic_menu_my_calendar">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
@@ -11,5 +13,6 @@
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
     </receiver>
     <receiver android:name=".SunnahWidget" android:exported="false"/>
+    <activity android:name=".SalinActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
   </application>
 </manifest>

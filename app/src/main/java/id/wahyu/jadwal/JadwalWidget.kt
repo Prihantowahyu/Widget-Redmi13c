@@ -6,15 +6,13 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.widget.Toast
 import android.graphics.BitmapFactory
 import android.text.Html
 import android.text.TextUtils
 import android.app.ActivityManager
 import android.app.AlarmManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.StatFs
 import android.os.SystemClock
 import android.graphics.Color
@@ -33,17 +31,6 @@ class JadwalWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val data = context.getSharedPreferences("w", 0)
         when (intent.action) {
-            "salin" -> {
-                val label = intent.getStringExtra("label") ?: return
-                val isi = data.getString(label, if (label == "TELP") TELP else "").orEmpty()
-                if (isi.isEmpty()) {
-                    Toast.makeText(context, "Isi dulu $label di aplikasi", Toast.LENGTH_SHORT).show()
-                    return
-                }
-                context.getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText(label, isi))
-                Toast.makeText(context, "$label disalin", Toast.LENGTH_SHORT).show()
-            }
             "profil" -> {
                 data.edit().putBoolean("tampil", !data.getBoolean("tampil", true)).apply()
                 val m = AppWidgetManager.getInstance(context)
@@ -71,7 +58,8 @@ class JadwalWidget : AppWidgetProvider() {
             v.setImageViewBitmap(R.id.foto, foto)
             v.setViewVisibility(R.id.foto, View.VISIBLE)
         }
-        val h = HijrahDate.now()
+        val koreksi = context.getSharedPreferences("w", 0).getInt("hijri", 0).toLong()
+        val h = HijrahDate.from(LocalDate.now().plusDays(koreksi))
         v.setTextViewText(R.id.judul, "${hari[day - 1]}, ${now.get(Calendar.DAY_OF_MONTH)} ${bulan[now.get(Calendar.MONTH)]} ${now.get(Calendar.YEAR)}\n${h.get(ChronoField.DAY_OF_MONTH)} ${hb[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)} H")
         val sapa = when (menit / 60) { in 4..10 -> "pagi"; in 11..14 -> "siang"; in 15..17 -> "sore"; else -> "malam" }
         v.setTextViewText(R.id.salam, "Selamat $sapa, Pak Wahyu")
@@ -93,22 +81,30 @@ class JadwalWidget : AppWidgetProvider() {
         }
 
         fun m(t: String) = t.substring(0, 2).toInt() * 60 + t.substring(3).toInt()
-        val list = JADWAL[day].orEmpty()
-        val isi = if (list.isEmpty()) "Tidak ada jadwal" else list.joinToString("<br>") {
+        val simpanan = context.getSharedPreferences("w", 0).getString("jadwal", null)
+        val jadwal = simpanan?.let { bacaJadwal(it) } ?: JADWAL
+        val list = jadwal[day].orEmpty()
+        // Semua kuliah hari ini selesai: tampilkan jadwal besok
+        val besok = list.isNotEmpty() && list.all { menit >= m(it.selesai) }
+        val hariBesok = day % 7 + 1
+        val tampilList = if (besok) jadwal[hariBesok].orEmpty() else list
+        val judulJadwal = if (besok) "JADWAL BESOK (${hari[hariBesok - 1].uppercase()})" else "JADWAL HARI INI"
+        val isi = if (tampilList.isEmpty()) "Tidak ada jadwal" else tampilList.joinToString("<br>") {
             val teks = "${it.mulai}&nbsp;&nbsp;${TextUtils.htmlEncode(it.nama)}"
-            if (menit >= m(it.selesai)) "<font color='#94A3B8'>✓ $teks</font>"
-            else if (menit >= m(it.mulai)) "<font color='#5EEAD4'><b>▶ $teks</b></font>"
+            if (!besok && menit >= m(it.selesai)) "<font color='#94A3B8'>✓ $teks</font>"
+            else if (!besok && menit >= m(it.mulai)) "<font color='#5EEAD4'><b>▶ $teks</b></font>"
             else "• $teks"
         }
-        v.setTextViewText(R.id.jadwal, Html.fromHtml("<font color='#7DD3FC'><b>JADWAL HARI INI</b></font><br>$isi", Html.FROM_HTML_MODE_LEGACY))
+        v.setTextViewText(R.id.jadwal, Html.fromHtml("<font color='#7DD3FC'><b>$judulJadwal</b></font><br>$isi", Html.FROM_HTML_MODE_LEGACY))
         val pref = context.getSharedPreferences("w", 0)
-        val note = TextUtils.htmlEncode(pref.getString("note", AWAL)).replace("\n", "<br>")
+        val aktif = catatanAktif(pref.getString("note", AWAL).orEmpty(), LocalDate.now())
+        val note = TextUtils.htmlEncode(aktif.ifEmpty { "Tidak ada catatan" }).replace("\n", "<br>")
         v.setTextViewText(R.id.catatan, Html.fromHtml("<font color='#FCA5A5'><b>DEADLINE &amp; CATATAN</b></font><br>$note", Html.FROM_HTML_MODE_LEGACY))
         val latar = intArrayOf(R.drawable.bg0, R.drawable.bg1, R.drawable.bg2)
         v.setInt(R.id.root, "setBackgroundResource", latar[pref.getInt("bg", 1)])
 
         val puasa = (1L..14L).map { LocalDate.now().plusDays(it) }.first {
-            val x = HijrahDate.from(it)
+            val x = HijrahDate.from(it.plusDays(koreksi))
             val tgl = x.get(ChronoField.DAY_OF_MONTH)
             val bln = x.get(ChronoField.MONTH_OF_YEAR)
             val larangan = (bln == 12 && tgl in 10..13) || (bln == 10 && tgl == 1)
@@ -136,9 +132,13 @@ class JadwalWidget : AppWidgetProvider() {
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS,
                 manager.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)))
         val pi = PendingIntent.getBroadcast(context, 0, tap, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        v.setOnClickPendingIntent(R.id.root, pi)
-        context.getSystemService(AlarmManager::class.java)
-            .setAndAllowWhileIdle(AlarmManager.RTC, System.currentTimeMillis() + sisa + 1000, pi)
+        v.setOnClickPendingIntent(R.id.clock, pi)
+        val jeda = (menitBerikut(menit, target, list) - menit) * 60000L - now.get(Calendar.SECOND) * 1000L
+        val alarm = context.getSystemService(AlarmManager::class.java)
+        val kapan = System.currentTimeMillis() + jeda + 1000
+        if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms())
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
+        else alarm.setAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
         val data = context.getSharedPreferences("w", 0)
         val tampil = data.getBoolean("tampil", true)
         v.setTextViewText(R.id.profil, "PROFIL AKADEMIK  [ ${if (tampil) "SEMBUNYIKAN" else "TAMPILKAN"} ]")
@@ -150,9 +150,11 @@ class JadwalWidget : AppWidgetProvider() {
         val kotak = intArrayOf(R.id.k0, R.id.k1, R.id.k2, R.id.k3)
         arrayOf("NIM", "KEY", "PRODI", "TELP").forEachIndexed { n, label ->
             val isi = data.getString(label, if (label == "TELP") TELP else "").orEmpty()
-            v.setTextViewText(kotak[n], "$label\n${isi.ifEmpty { "-" }}")
-            val salin = Intent(context, JadwalWidget::class.java).setAction("salin").putExtra("label", label)
-            v.setOnClickPendingIntent(kotak[n], aksi(2 + n, salin))
+            val tampilan = if (isi.isEmpty()) "-" else if (label == "KEY") "••••••" else isi
+            v.setTextViewText(kotak[n], "$label\n$tampilan")
+            val salin = Intent(context, SalinActivity::class.java).setData(android.net.Uri.parse("salin:$label")).putExtra("label", label)
+            v.setOnClickPendingIntent(kotak[n], PendingIntent.getActivity(context, 2 + n, salin,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         }
         SunnahWidget().isi(context, v)
         val aktifTab = data.getInt("tab", 0)

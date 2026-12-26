@@ -18,15 +18,21 @@ import android.widget.EditText
 import android.widget.LinearLayout
 
 class MainActivity : Activity() {
+    private lateinit var isi: EditText
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pref = getSharedPreferences("w", 0)
-        val isi = EditText(this).apply { setText(pref.getString("note", AWAL)); minLines = 6 }
+        isi = EditText(this).apply { setText(pref.getString("note", AWAL)); minLines = 6 }
         val tombol = Button(this).apply { text = "Simpan & pasang widget" }
         val nama = arrayOf("Bening", "Sedang", "Pekat")
         var level = pref.getInt("bg", 1)
         val pilih = Button(this).apply { text = "Transparansi: ${nama[level]}" }
         pilih.setOnClickListener { level = (level + 1) % 3; pilih.text = "Transparansi: ${nama[level]}" }
+        var koreksi = pref.getInt("hijri", 0)
+        fun teksKoreksi() = "Koreksi Hijriah: ${if (koreksi > 0) "+$koreksi" else "$koreksi"} hari"
+        val hijri = Button(this).apply { text = teksKoreksi() }
+        hijri.setOnClickListener { koreksi = if (koreksi >= 1) -1 else koreksi + 1; hijri.text = teksKoreksi() }
         val kolom = arrayOf("NIM", "KEY", "PRODI", "TELP").map { label ->
             EditText(this).apply { hint = label; setText(pref.getString(label, if (label == "TELP") TELP else "")) }
         }
@@ -34,7 +40,7 @@ class MainActivity : Activity() {
         setContentView(android.widget.ScrollView(this).apply { addView(LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL; setPadding(32, 64, 32, 32)
             kolom.forEach { addView(it) }
-            addView(isi); addView(pilih)
+            addView(isi); addView(pilih); addView(hijri)
             addView(Button(this@MainActivity).apply {
                 text = "Pilih foto"
                 setOnClickListener {
@@ -42,6 +48,14 @@ class MainActivity : Activity() {
                 }
             })
             addView(tombol)
+            arrayOf("Impor jadwal (.txt)" to 2, "Impor tugas (.txt)" to 3).forEach { (judul, kode) ->
+                addView(Button(this@MainActivity).apply {
+                    text = judul
+                    setOnClickListener {
+                        startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), kode)
+                    }
+                })
+            }
             addView(had)
             addView(Button(this@MainActivity).apply {
                 text = "Simpan kutipan"
@@ -54,7 +68,7 @@ class MainActivity : Activity() {
             })
         }) })
         tombol.setOnClickListener {
-            pref.edit().putString("note", isi.text.toString()).putInt("bg", level)
+            pref.edit().putString("note", isi.text.toString()).putInt("bg", level).putInt("hijri", koreksi)
                 .also { e -> kolom.forEach { e.putString(it.hint.toString(), it.text.toString().trim()) } }.apply()
             val m = AppWidgetManager.getInstance(this)
             val c = ComponentName(this, JadwalWidget::class.java)
@@ -67,7 +81,9 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val uri = data?.data ?: return
-        if (requestCode != 1 || resultCode != RESULT_OK) return
+        if (resultCode != RESULT_OK) return
+        if (requestCode == 2 || requestCode == 3) return impor(requestCode, uri)
+        if (requestCode != 1) return
         try {
             val asli = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, _, _ ->
                 d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -93,5 +109,38 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             Toast.makeText(this, "Foto gagal dibaca", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun impor(kode: Int, uri: android.net.Uri) {
+        val teks = try {
+            contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
+        } catch (e: Exception) {
+            Toast.makeText(this, "File gagal dibaca", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val pref = getSharedPreferences("w", 0)
+        val pesan: String
+        if (kode == 2) {
+            val jumlah = bacaJadwal(teks).values.sumOf { it.size }
+            if (jumlah == 0) {
+                Toast.makeText(this, "Tidak ada jadwal yang terbaca, jadwal lama tetap dipakai", Toast.LENGTH_LONG).show()
+                return
+            }
+            pref.edit().putString("jadwal", teks).apply()
+            pesan = "$jumlah jadwal diimpor"
+        } else {
+            val tugas = bacaTugas(teks)
+            // Cegah salah pilih file jadwal
+            if (tugas.isEmpty() || bacaJadwal(teks).isNotEmpty()) {
+                Toast.makeText(this, "Bukan file tugas, catatan lama tetap dipakai", Toast.LENGTH_LONG).show()
+                return
+            }
+            pref.edit().putString("note", tugas).apply()
+            isi.setText(tugas)
+            pesan = "${tugas.lines().size} tugas diimpor"
+        }
+        val m = AppWidgetManager.getInstance(this)
+        JadwalWidget().onUpdate(this, m, m.getAppWidgetIds(ComponentName(this, JadwalWidget::class.java)))
+        Toast.makeText(this, pesan, Toast.LENGTH_SHORT).show()
     }
 }

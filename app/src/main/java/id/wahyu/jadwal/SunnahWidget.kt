@@ -95,7 +95,7 @@ class SunnahWidget : AppWidgetProvider() {
         val bulan = arrayOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
         val puasa = (1L..200L).mapNotNull { off ->
             val t = LocalDate.now().plusDays(off)
-            val h = HijrahDate.from(t)
+            val h = HijrahDate.from(t.plusDays(d.getInt("hijri", 0).toLong()))
             val tgl = h.get(ChronoField.DAY_OF_MONTH)
             val bln = h.get(ChronoField.MONTH_OF_YEAR)
             val sk = t.dayOfWeek.value == 1 || t.dayOfWeek.value == 4
