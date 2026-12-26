@@ -249,7 +249,7 @@ class JadwalWidget : AppWidgetProvider() {
         val ramPct = if (mem.totalMem > 0) (100 - mem.availMem * 100 / mem.totalMem).toInt().coerceIn(0, 100) else 0
         val diskPct = if (disk.totalBytes > 0) (100 - disk.availableBytes * 100 / disk.totalBytes).toInt().coerceIn(0, 100) else 0
         val nilai = intArrayOf(bat, ramPct, diskPct)
-        val lab = arrayOf("Baterai", "RAM", "Memori")
+        val lab = arrayOf("BAT", "RAM", "MEM")
         val tid = intArrayOf(R.id.t0, R.id.t1, R.id.t2)
         val bid = intArrayOf(R.id.b0, R.id.b1, R.id.b2)
         val mid = intArrayOf(R.id.m0, R.id.m1, R.id.m2)
