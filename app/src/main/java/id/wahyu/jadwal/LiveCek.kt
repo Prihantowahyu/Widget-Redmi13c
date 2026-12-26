@@ -32,7 +32,7 @@ private fun ambilHtmlRingkas(alamat: String): String {
             val sb = StringBuilder()
             val buf = CharArray(8192)
             var total = 0
-            while (total < 400_000) {
+            while (total < 1_000_000) {
                 val n = r.read(buf)
                 if (n <= 0) break
                 sb.append(buf, 0, n)
@@ -48,8 +48,7 @@ private fun ambilHtmlRingkas(alamat: String): String {
 private fun cekSatuChannelLive(ch: ChannelLive): Pair<String, String>? {
     val html = runCatching { ambilHtmlRingkas(ch.url) }.getOrDefault("")
     if (html.isEmpty()) return null
-    val sedangLive = html.contains("\"isLiveNow\":true") ||
-        (html.contains("\"isLive\":true") && !html.contains("\"isUpcoming\":true"))
+    val sedangLive = html.contains("\"isLiveNow\":true")
     if (!sedangLive) return null
     val canonical = Regex("""<link rel="canonical" href="(https://www\.youtube\.com/watch\?v=[^"]+)"""")
         .find(html)?.groupValues?.getOrNull(1)
