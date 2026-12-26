@@ -129,8 +129,8 @@ fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
 }
 
 private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
-private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode")
-private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam")
+private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval")
+private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil")
 
 fun buatBackupJson(pref: SharedPreferences): String {
     val o = JSONObject()

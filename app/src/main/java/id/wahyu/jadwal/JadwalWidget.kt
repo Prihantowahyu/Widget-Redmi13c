@@ -76,6 +76,10 @@ class JadwalWidget : AppWidgetProvider() {
                 data.edit().putBoolean("tampil", !data.getBoolean("tampil", true)).apply()
                 segarkanWidget(context)
             }
+            "toggle_key" -> {
+                data.edit().putBoolean("key_tampil", !data.getBoolean("key_tampil", false)).apply()
+                segarkanWidget(context)
+            }
             "tab0", "tab1", "tab2" -> {
                 data.edit().putInt("tab", intent.action!!.last().digitToInt()).apply()
                 segarkanWidget(context)
@@ -279,8 +283,14 @@ class JadwalWidget : AppWidgetProvider() {
         val pi = pendingUpdate(context, ids)
         v.setOnClickPendingIntent(R.id.clock, pi)
         v.setOnClickPendingIntent(R.id.btn_refresh, pi)
-        val jeda = ((menitBerikut(menit, target, list) - menit) * 60000L - now.get(Calendar.SECOND) * 1000L)
+        val jedaJadwal = ((menitBerikut(menit, target, list) - menit) * 60000L - now.get(Calendar.SECOND) * 1000L)
             .coerceAtLeast(15000L)
+        val intervalMnt = pref.getInt("kutipan_interval", 15)
+        val jeda = if (intervalMnt > 0) {
+            val stepMs = intervalMnt * 60000L
+            val sisaKutipan = stepMs - (System.currentTimeMillis() % stepMs)
+            minOf(jedaJadwal, sisaKutipan.coerceAtLeast(15000L))
+        } else jedaJadwal
         val alarm = context.getSystemService(AlarmManager::class.java)
         val kapan = System.currentTimeMillis() + jeda + 1000
         if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms())
@@ -288,17 +298,23 @@ class JadwalWidget : AppWidgetProvider() {
         else alarm.setAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
 
         val tampil = pref.getBoolean("tampil", true)
+        val keyTampil = pref.getBoolean("key_tampil", false)
         v.setTextViewText(R.id.profil, "PROFIL AKADEMIK  [ ${if (tampil) "SEMBUNYIKAN" else "TAMPILKAN"} ]")
         v.setViewVisibility(R.id.kotak, if (tampil) View.VISIBLE else View.GONE)
         v.setViewVisibility(R.id.k3, if (tampil) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.btn_key, if (tampil) View.VISIBLE else View.GONE)
+        v.setImageViewResource(R.id.icon_key, if (keyTampil) R.drawable.ic_eye_off else R.drawable.ic_eye)
+        v.setTextViewText(R.id.text_key, if (keyTampil) "TUTUP" else "KEY")
+        v.setTextColor(R.id.text_key, if (keyTampil) 0xFFFCA5A5.toInt() else 0xFFFCD34D.toInt())
         fun aksi(kode: Int, i: Intent) = PendingIntent.getBroadcast(
             context, kode, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         v.setOnClickPendingIntent(R.id.profil, aksi(1, Intent(context, JadwalWidget::class.java).setAction("profil")))
+        v.setOnClickPendingIntent(R.id.btn_key, aksi(12, Intent(context, JadwalWidget::class.java).setAction("toggle_key")))
         val kotak = intArrayOf(R.id.k0, R.id.k1, R.id.k2, R.id.k3)
         arrayOf("NIM", "KEY", "PRODI", "TELP").forEachIndexed { idx, label ->
             val isiProfil = pref.getString(label, if (label == "TELP") TELP else "").orEmpty()
-            val tampilan = if (isiProfil.isEmpty()) "-" else if (label == "KEY") "••••••" else isiProfil
+            val tampilan = if (isiProfil.isEmpty()) "-" else if (label == "KEY" && !keyTampil) "••••••" else isiProfil
             v.setTextViewText(kotak[idx], "$label\n$tampilan")
             val salin = Intent(context, SalinActivity::class.java)
                 .setData(android.net.Uri.parse("salin:$label"))

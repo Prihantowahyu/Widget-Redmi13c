@@ -130,6 +130,18 @@ class MainActivity : Activity() {
                 .show()
         }
 
+        val opsiInterval = intArrayOf(0, 5, 15, 30, 60, 180)
+        val labelInterval = arrayOf("Manual", "5 menit", "15 menit", "30 menit", "1 jam", "3 jam")
+        var idxInterval = opsiInterval.indexOf(pref.getInt("kutipan_interval", 15)).takeIf { it >= 0 } ?: 2
+        val btnInterval = Button(this).apply { text = "Ganti Kutipan: ${labelInterval[idxInterval]}" }
+        btnInterval.setOnClickListener {
+            idxInterval = (idxInterval + 1) % opsiInterval.size
+            btnInterval.text = "Ganti Kutipan: ${labelInterval[idxInterval]}"
+            pref.edit().putInt("kutipan_interval", opsiInterval[idxInterval]).apply()
+            segarkanWidget(this)
+            Toast.makeText(this, "Kutipan berganti: ${labelInterval[idxInterval]}", Toast.LENGTH_SHORT).show()
+        }
+
         val btnModeTasbih = Button(this).apply { text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}" }
         btnModeTasbih.setOnClickListener {
             modeTasbih = (modeTasbih + 1) % NAMA_MODE_TASBIH.size
@@ -200,12 +212,36 @@ class MainActivity : Activity() {
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(32, 48, 32, 48)
-                kolom.forEach { addView(it) }
+                kolom.forEach { field ->
+                    if (field.hint == "KEY") {
+                        addView(LinearLayout(this@MainActivity).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            addView(field.apply {
+                                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                            })
+                            var tampilKey = false
+                            addView(Button(this@MainActivity).apply {
+                                text = "Lihat"
+                                setOnClickListener {
+                                    tampilKey = !tampilKey
+                                    val pos = field.selectionEnd.coerceAtLeast(0)
+                                    field.inputType = if (tampilKey)
+                                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                                    else
+                                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                                    field.setSelection(pos.coerceAtMost(field.text.length))
+                                    text = if (tampilKey) "Tutup" else "Lihat"
+                                }
+                            })
+                        })
+                    } else addView(field)
+                }
                 addView(isi)
                 addView(btnTambahTugas)
                 addView(pilihBg)
                 addView(btnHijri)
                 addView(btnKota)
+                addView(btnInterval)
                 addView(btnModeTasbih)
                 addView(cbSholat)
                 addView(cbJadwal)

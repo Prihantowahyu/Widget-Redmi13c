@@ -128,10 +128,13 @@ class SunnahWidget : AppWidgetProvider() {
         )
 
         val list = d.getString("kutipan", HADITS).orEmpty().lines().filter { it.isNotBlank() }.ifEmpty { HADITS.lines() }
-        val n = d.getInt("h", 0).mod(list.size)
+        val intervalMnt = d.getInt("kutipan_interval", 15)
+        val autoShift = if (intervalMnt > 0) (System.currentTimeMillis() / (intervalMnt * 60000L)).toInt() else 0
+        val n = (d.getInt("h", 0) + autoShift).mod(list.size)
         val bagian = list[n].split("|")
-        val teks = if (bagian.size >= 4) "${bagian[0]}  |  ${bagian[1]}\n\"${bagian[2]}\"\n\n${bagian[3]}" else list[n]
-        v.setTextViewText(R.id.hadits, "$teks\n${n + 1}/${list.size}")
+        val labelAuto = if (intervalMnt > 0) " • tiap ${if (intervalMnt >= 60) "${intervalMnt / 60}j" else "${intervalMnt}m"}" else ""
+        val teks = if (bagian.size >= 4) "${bagian[0]}  |  ${bagian[1]}\n\"${bagian[2]}\"\n${bagian[3]}" else list[n]
+        v.setTextViewText(R.id.hadits, "$teks\n(${n + 1}/${list.size}$labelAuto)")
         klik(R.id.prev, 10, "prev")
         klik(R.id.next, 11, "next")
 
