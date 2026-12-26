@@ -159,10 +159,17 @@ class SunnahWidget : AppWidgetProvider() {
         val hariIniPengajian = saringPengajianHariIni(sumberPengajian, today)
         val teksPengajian = if (hariIniPengajian.isBlank()) "Tidak ada jadwal pengajian hari ini" else hariIniPengajian
         val pengajianHtml = TextUtils.htmlEncode(teksPengajian).replace("\n", "<br>")
-        val judulPengajian = "PENGAJIAN HARI INI (${namaHariIndo[today.dayOfWeek.value - 1].uppercase()}) • GONDANGLEGI"
+        val judulPengajian = "PENGAJIAN HARI INI (${namaHariIndo[today.dayOfWeek.value - 1].uppercase()} ${pasaranJawa(today).uppercase()}) • GONDANGLEGI"
         v.setTextViewText(
             R.id.pengajian,
-            Html.fromHtml("<font color='#7DD3FC'><b>$judulPengajian</b></font><br>$pengajianHtml", Html.FROM_HTML_MODE_LEGACY)
+            Html.fromHtml("<font color='#7DD3FC'><b>$judulPengajian</b></font><br>$pengajianHtml<br><font color='#94A3B8'><i>Ketuk untuk lihat jadwal seminggu penuh ›</i></font>", Html.FROM_HTML_MODE_LEGACY)
+        )
+        v.setOnClickPendingIntent(
+            R.id.pengajian,
+            PendingIntent.getActivity(
+                context, 73, Intent(context, PengajianActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         )
 
         val hari = arrayOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")

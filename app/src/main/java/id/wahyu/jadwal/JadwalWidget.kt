@@ -147,7 +147,7 @@ class JadwalWidget : AppWidgetProvider() {
         val h = HijrahDate.from(today.plusDays(koreksi))
         v.setTextViewText(
             R.id.judul,
-            "${hari[day - 1]}, ${today.dayOfMonth} ${bulan[today.monthValue - 1]} ${today.year}\n${h.get(ChronoField.DAY_OF_MONTH)} ${hb[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)} H"
+            "${hari[day - 1]} ${pasaranJawa(today)}, ${today.dayOfMonth} ${bulan[today.monthValue - 1]} ${today.year}\n${h.get(ChronoField.DAY_OF_MONTH)} ${hb[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)} H"
         )
         val sapa = when (menit / 60) { in 4..10 -> "pagi"; in 11..14 -> "siang"; in 15..17 -> "sore"; else -> "malam" }
         v.setTextViewText(R.id.salam, "Selamat $sapa, Pak Wahyu")
@@ -169,12 +169,16 @@ class JadwalWidget : AppWidgetProvider() {
             val teksLive = "🔴 LIVE: " + liveList.joinToString("  •  ") { it.first }
             v.setTextViewText(R.id.box_live, teksLive)
             v.setViewVisibility(R.id.box_live, View.VISIBLE)
-            val bukaLive = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(liveList.first().second))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val liveIntent = if (liveList.size == 1) {
+                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(liveList.first().second))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            } else {
+                Intent(context, PilihLiveActivity::class.java)
+            }
             v.setOnClickPendingIntent(
                 R.id.box_live,
                 PendingIntent.getActivity(
-                    context, 75, bukaLive, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    context, 75, liveIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
         } else {

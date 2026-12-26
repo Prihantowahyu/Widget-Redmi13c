@@ -214,7 +214,26 @@ fun bacaPengajian(teks: String): String = teks.removePrefix("\uFEFF").lines()
         else "• $baris"
     }
 
-// Saring baris jadwal pengajian agar hanya menampilkan yang sesuai hari ini
+private val DAFTAR_PASARAN = arrayOf("Legi", "Pahing", "Pon", "Wage", "Kliwon")
+
+// Referensi kalender Jawa: 1 Januari 2024 adalah Senin Pahing (indeks 1)
+fun pasaranJawa(tanggal: LocalDate): String {
+    val ref = LocalDate.of(2024, 1, 1)
+    val idx = ((tanggal.toEpochDay() - ref.toEpochDay()) + 1L).mod(5L).toInt()
+    return DAFTAR_PASARAN[idx]
+}
+
+fun namaHariIndonesia(tanggal: LocalDate): String = when (tanggal.dayOfWeek) {
+    DayOfWeek.MONDAY -> "Senin"
+    DayOfWeek.TUESDAY -> "Selasa"
+    DayOfWeek.WEDNESDAY -> "Rabu"
+    DayOfWeek.THURSDAY -> "Kamis"
+    DayOfWeek.FRIDAY -> "Jumat"
+    DayOfWeek.SATURDAY -> "Sabtu"
+    DayOfWeek.SUNDAY -> "Ahad"
+}
+
+// Saring baris jadwal pengajian sesuai hari ini (dan pasaran Jawa bila baris menyebut Legi/Pahing/Pon/Wage/Kliwon)
 fun saringPengajianHariIni(teks: String, hariIni: LocalDate): String {
     val kataHari = when (hariIni.dayOfWeek) {
         DayOfWeek.MONDAY -> listOf("senin")
@@ -225,10 +244,16 @@ fun saringPengajianHariIni(teks: String, hariIni: LocalDate): String {
         DayOfWeek.SATURDAY -> listOf("sabtu")
         DayOfWeek.SUNDAY -> listOf("ahad", "minggu")
     }
+    val pasaranIni = pasaranJawa(hariIni).lowercase()
+    val semuaPasaran = DAFTAR_PASARAN.map { it.lowercase() }
     return teks.lines().map { it.trim() }.filter { baris ->
         if (baris.isEmpty()) return@filter false
         val bersih = baris.trimStart('•', '-', '*', ' ').lowercase()
-        kataHari.any { k -> bersih.startsWith(k) }
+        if (kataHari.none { k -> bersih.startsWith(k) }) return@filter false
+        val pasaranBaris = semuaPasaran.firstOrNull { p ->
+            Regex("""^\p{L}+['’]?\p{L}*\s+$p\b""").containsMatchIn(bersih)
+        }
+        pasaranBaris == null || pasaranBaris == pasaranIni
     }.joinToString("\n")
 }
 
