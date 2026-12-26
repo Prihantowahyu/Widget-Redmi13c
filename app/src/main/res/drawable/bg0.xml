@@ -1,24 +1,21 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- Soft outer shadow -->
   <item android:left="1dp" android:top="2dp">
     <shape android:shape="rectangle">
       <solid android:color="#33000000"/>
       <corners android:radius="25dp"/>
     </shape>
   </item>
-  <!-- Glass body (Bening) -->
   <item android:bottom="2dp" android:right="1dp">
     <shape android:shape="rectangle">
-      <gradient android:angle="270" android:startColor="#66203A68" android:centerColor="#4D0B1630" android:endColor="#3D070F22"/>
-      <stroke android:width="1dp" android:color="#66FFFFFF"/>
+      <gradient android:angle="270" android:startColor="#590B1A33" android:centerColor="#4D0A152B" android:endColor="#40060E1F"/>
+      <stroke android:width="1dp" android:color="#4DFFFFFF"/>
       <corners android:radius="24dp"/>
     </shape>
   </item>
-  <!-- Top inner emboss highlight -->
   <item android:left="1dp" android:top="1dp" android:right="2dp" android:bottom="3dp">
     <shape android:shape="rectangle">
-      <gradient android:angle="270" android:startColor="#2EFFFFFF" android:centerColor="#00FFFFFF" android:endColor="#00000000"/>
-      <stroke android:width="0.75dp" android:color="#407DD3FC"/>
+      <gradient android:angle="270" android:startColor="#1AFFFFFF" android:centerColor="#00FFFFFF" android:endColor="#00000000"/>
+      <stroke android:width="0.75dp" android:color="#337DD3FC"/>
       <corners android:radius="23dp"/>
     </shape>
   </item>

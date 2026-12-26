@@ -1,23 +1,20 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- Subtle emboss drop shadow -->
   <item android:left="0dp" android:top="1.5dp">
     <shape android:shape="rectangle">
-      <solid android:color="#40000000"/>
+      <solid android:color="#3D000000"/>
       <corners android:radius="16dp"/>
     </shape>
   </item>
-  <!-- Translucent ruby glass body -->
   <item android:bottom="1.5dp">
     <shape android:shape="rectangle">
-      <gradient android:angle="270" android:startColor="#735E2034" android:centerColor="#593B1420" android:endColor="#4D260C15"/>
-      <stroke android:width="1dp" android:color="#73FCA5A5"/>
+      <gradient android:angle="270" android:startColor="#6B5A1E33" android:centerColor="#593B1420" android:endColor="#52260C15"/>
+      <stroke android:width="1dp" android:color="#80FCA5A5"/>
       <corners android:radius="16dp"/>
     </shape>
   </item>
-  <!-- Inner top bevel light -->
   <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="2.5dp">
     <shape android:shape="rectangle">
-      <gradient android:angle="270" android:startColor="#38FFFFFF" android:centerColor="#00FFFFFF" android:endColor="#00000000"/>
+      <gradient android:angle="270" android:startColor="#1EFFFFFF" android:centerColor="#04FFFFFF" android:endColor="#00000000"/>
       <corners android:radius="15dp"/>
     </shape>
   </item>

@@ -114,6 +114,7 @@ class MainActivity : Activity() {
                     }
                     dialog.dismiss()
                 }
+                .setNeutralButton("Cari Online") { _, _ -> dialogCariKota(btnKota) }
                 .setNegativeButton("Batal", null)
                 .show()
         }
@@ -242,6 +243,56 @@ class MainActivity : Activity() {
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 10)
         }
+    }
+
+    private fun dialogCariKota(btnKota: Button) {
+        val input = EditText(this).apply { hint = "Ketik nama kota/kab (mis: Jember)" }
+        AlertDialog.Builder(this)
+            .setTitle("Cari Kota Se-Indonesia")
+            .setView(input)
+            .setPositiveButton("Cari") { _, _ ->
+                val q = input.text.toString().trim()
+                if (q.length < 3) {
+                    Toast.makeText(this, "Minimal 3 huruf", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                Toast.makeText(this, "Mencari $q...", Toast.LENGTH_SHORT).show()
+                val refAct = WeakReference(this)
+                val refBtn = WeakReference(btnKota)
+                thread {
+                    val hasil = try { cariKotaOnline(q) } catch (_: Exception) { null }
+                    val act = refAct.get() ?: return@thread
+                    if (act.isFinishing || act.isDestroyed) return@thread
+                    act.runOnUiThread {
+                        if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                        if (hasil == null) {
+                            Toast.makeText(act, "Gagal terhubung ke server", Toast.LENGTH_SHORT).show()
+                        } else if (hasil.isEmpty()) {
+                            Toast.makeText(act, "Kota '$q' tidak ditemukan", Toast.LENGTH_SHORT).show()
+                        } else {
+                            val labels = hasil.map { it.second }.toTypedArray()
+                            AlertDialog.Builder(act)
+                                .setTitle("Pilih hasil pencarian")
+                                .setItems(labels) { _, i ->
+                                    val (idKota, namaKota) = hasil[i]
+                                    act.kotaDipilih = KotaSholat(namaKota, act.kotaDipilih.lat, act.kotaDipilih.lon, act.kotaDipilih.tz)
+                                    act.getSharedPreferences("w", 0).edit()
+                                        .putString("kota_nama", namaKota)
+                                        .putString("kota_id", idKota)
+                                        .putString("kota_id_untuk", namaKota)
+                                        .remove("online")
+                                        .apply()
+                                    refBtn.get()?.text = "Kota Sholat: $namaKota"
+                                    Toast.makeText(act, "Kota dipilih: $namaKota. Tekan Unduh untuk jadwal Kemenag.", Toast.LENGTH_LONG).show()
+                                }
+                                .setNegativeButton("Batal", null)
+                                .show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun dialogTambahTugas() {

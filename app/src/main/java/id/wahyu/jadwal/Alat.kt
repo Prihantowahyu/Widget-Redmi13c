@@ -1,10 +1,13 @@
 package id.wahyu.jadwal
 
 import android.content.SharedPreferences
+import android.text.TextUtils
 import org.json.JSONObject
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
+import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 // Konversi "HH.mm" atau "HH:mm" menjadi menit sejak 00.00
@@ -153,4 +156,37 @@ fun pulihkanBackupJson(pref: SharedPreferences, jsonTeks: String): Int {
     }
     e.apply()
     return count
+}
+
+// Format tiap baris catatan dengan label otomatis [HARI INI], [BESOK], atau [H-x]
+fun formatCatatanHtml(aktif: String, hariIni: LocalDate): String {
+    if (aktif.isBlank()) return "Tidak ada catatan"
+    return aktif.lines().filter { it.isNotBlank() }.joinToString("<br>") { raw ->
+        val baris = raw.trim()
+        val encoded = TextUtils.htmlEncode(baris)
+        val tgl = tanggalBaris(baris, hariIni)
+        if (tgl == null) "• $encoded"
+        else {
+            val sisa = ChronoUnit.DAYS.between(hariIni, tgl)
+            when {
+                sisa == 0L -> "<font color='#FCA5A5'><b>[HARI INI]</b></font> $encoded"
+                sisa == 1L -> "<font color='#FCD34D'><b>[BESOK]</b></font> $encoded"
+                sisa in 2L..7L -> "<font color='#7DD3FC'><b>[H-$sisa]</b></font> $encoded"
+                else -> "• $encoded"
+            }
+        }
+    }
+}
+
+// Banner pengingat otomatis hari Jumat atau Dzikir Pagi/Petang
+fun teksBannerHarian(hariIni: LocalDate, menit: Int): String? {
+    val jam = menit / 60
+    if (hariIni.dayOfWeek == DayOfWeek.FRIDAY && jam in 5..17) {
+        return "Jumat Mubarak: Al-Kahfi • Shalawat • Doa ba'da Ashar"
+    }
+    return when (jam) {
+        in 4..9 -> "Dzikir Pagi • Qabliyah Subuh & Dhuha"
+        in 15..17 -> "Dzikir Petang • Perbanyak istighfar"
+        else -> null
+    }
 }

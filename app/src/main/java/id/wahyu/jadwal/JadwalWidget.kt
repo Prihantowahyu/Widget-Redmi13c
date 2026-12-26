@@ -193,11 +193,30 @@ class JadwalWidget : AppWidgetProvider() {
         )
 
         val aktif = catatanAktif(pref.getString("note", AWAL).orEmpty(), today)
-        val note = TextUtils.htmlEncode(aktif.ifEmpty { "Tidak ada catatan" }).replace("\n", "<br>")
+        val noteHtml = formatCatatanHtml(aktif, today)
         v.setTextViewText(
             R.id.catatan,
-            Html.fromHtml("<font color='#FCA5A5'><b>DEADLINE &amp; CATATAN</b></font><br>$note", Html.FROM_HTML_MODE_LEGACY)
+            Html.fromHtml("<font color='#FCA5A5'><b>DEADLINE &amp; CATATAN</b></font><br>$noteHtml", Html.FROM_HTML_MODE_LEGACY)
         )
+        val bukaTugas = PendingIntent.getActivity(
+            context, 50, Intent(context, SelesaiTugasActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        v.setOnClickPendingIntent(R.id.box_catatan, bukaTugas)
+        val bukaSet = PendingIntent.getActivity(
+            context, 51, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        v.setOnClickPendingIntent(R.id.btn_set, bukaSet)
+
+        val bannerText = teksBannerHarian(today, menit)
+        if (bannerText != null) {
+            v.setTextViewText(R.id.banner, bannerText)
+            v.setViewVisibility(R.id.banner, View.VISIBLE)
+        } else {
+            v.setViewVisibility(R.id.banner, View.GONE)
+        }
+
         val latar = intArrayOf(R.drawable.bg0, R.drawable.bg1, R.drawable.bg2)
         v.setInt(R.id.root, "setBackgroundResource", latar[pref.getInt("bg", 1).coerceIn(0, 2)])
 
@@ -274,8 +293,10 @@ class JadwalWidget : AppWidgetProvider() {
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
         val halaman = intArrayOf(R.id.page0, R.id.page1, R.id.page2)
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
-            v.setViewVisibility(halaman[i], if (i == aktifTab) View.VISIBLE else View.GONE)
-            v.setTextColor(id, if (i == aktifTab) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
+            val aktifIni = i == aktifTab
+            v.setViewVisibility(halaman[i], if (aktifIni) View.VISIBLE else View.GONE)
+            v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
+            v.setInt(id, "setBackgroundResource", if (aktifIni) R.drawable.tab_on else 0)
             v.setOnClickPendingIntent(id, aksi(30 + i, Intent(context, JadwalWidget::class.java).setAction("tab$i")))
         }
         ids.forEach { manager.updateAppWidget(it, v) }

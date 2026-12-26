@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.concurrent.thread
@@ -71,10 +72,26 @@ fun unduhJadwal(context: Context): Int {
     return baris.size
 }
 
+// Cari kabupaten/kota di seluruh Indonesia lewat api.myquran.com
+fun cariKotaOnline(kataKunci: String): List<Pair<String, String>> {
+    val q = URLEncoder.encode(kataKunci.trim(), "UTF-8")
+    val res = ambil("$API/kota/cari/$q")
+    if (!res.optBoolean("status", false)) return emptyList()
+    val arr = res.optJSONArray("data") ?: return emptyList()
+    return (0 until arr.length()).mapNotNull { i ->
+        val o = arr.optJSONObject(i) ?: return@mapNotNull null
+        val id = o.optString("id").trim()
+        val lokasi = o.optString("lokasi").trim()
+        if (id.isNotEmpty() && lokasi.isNotEmpty()) id to lokasi else null
+    }
+}
+
 fun segarkanWidget(context: Context) {
     val m = AppWidgetManager.getInstance(context)
     val ids = m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java))
     if (ids.isNotEmpty()) JadwalWidget().onUpdate(context, m, ids)
+    val miniIds = m.getAppWidgetIds(ComponentName(context, MiniWidget::class.java))
+    if (miniIds.isNotEmpty()) MiniWidget().onUpdate(context, m, miniIds)
 }
 
 // Berjalan tiap 12 jam saat ada internet. Mengunduh hanya bila simpanan tinggal kurang dari 7 hari.
