@@ -152,13 +152,17 @@ class SunnahWidget : AppWidgetProvider() {
         val total7 = ringkasanSunnah7Hari(d, today)
         v.setTextViewText(R.id.judulcek, "Sunnah hari ini  •  $selesai/6  (7 hr: $total7/42)")
 
-        // Jadwal Pengajian Masjid Besar Gondanglegi (bisa diimpor dari .txt)
+        // Jadwal Pengajian Masjid Besar Gondanglegi: hanya tampilkan sesuai hari ini agar besar & fokus
+        val namaHariIndo = arrayOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Ahad")
         val rawPengajian = d.getString("pengajian", null)
-        val teksPengajian = if (rawPengajian.isNullOrBlank()) PENGAJIAN_DEFAULT else rawPengajian
+        val sumberPengajian = if (rawPengajian.isNullOrBlank()) PENGAJIAN_DEFAULT else rawPengajian
+        val hariIniPengajian = saringPengajianHariIni(sumberPengajian, today)
+        val teksPengajian = if (hariIniPengajian.isBlank()) "Tidak ada jadwal pengajian hari ini" else hariIniPengajian
         val pengajianHtml = TextUtils.htmlEncode(teksPengajian).replace("\n", "<br>")
+        val judulPengajian = "PENGAJIAN HARI INI (${namaHariIndo[today.dayOfWeek.value - 1].uppercase()}) • GONDANGLEGI"
         v.setTextViewText(
             R.id.pengajian,
-            Html.fromHtml("<font color='#7DD3FC'><b>PENGAJIAN • MASJID BESAR GONDANGLEGI</b></font><br>$pengajianHtml", Html.FROM_HTML_MODE_LEGACY)
+            Html.fromHtml("<font color='#7DD3FC'><b>$judulPengajian</b></font><br>$pengajianHtml", Html.FROM_HTML_MODE_LEGACY)
         )
 
         val hari = arrayOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")

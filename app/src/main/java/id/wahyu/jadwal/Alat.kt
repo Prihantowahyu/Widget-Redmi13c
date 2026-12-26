@@ -214,6 +214,24 @@ fun bacaPengajian(teks: String): String = teks.removePrefix("\uFEFF").lines()
         else "• $baris"
     }
 
+// Saring baris jadwal pengajian agar hanya menampilkan yang sesuai hari ini
+fun saringPengajianHariIni(teks: String, hariIni: LocalDate): String {
+    val kataHari = when (hariIni.dayOfWeek) {
+        DayOfWeek.MONDAY -> listOf("senin")
+        DayOfWeek.TUESDAY -> listOf("selasa")
+        DayOfWeek.WEDNESDAY -> listOf("rabu")
+        DayOfWeek.THURSDAY -> listOf("kamis")
+        DayOfWeek.FRIDAY -> listOf("jumat", "jum'at", "jum’at")
+        DayOfWeek.SATURDAY -> listOf("sabtu")
+        DayOfWeek.SUNDAY -> listOf("ahad", "minggu")
+    }
+    return teks.lines().map { it.trim() }.filter { baris ->
+        if (baris.isEmpty()) return@filter false
+        val bersih = baris.trimStart('•', '-', '*', ' ').lowercase()
+        kataHari.any { k -> bersih.startsWith(k) }
+    }.joinToString("\n")
+}
+
 // Hitung sisa hari menuju 1 Ramadhan berikutnya berdasarkan koreksi Hijriah
 fun hariMenujuRamadhan(today: LocalDate, koreksi: Long): Long? {
     val hNow = HijrahDate.from(today.plusDays(koreksi))
