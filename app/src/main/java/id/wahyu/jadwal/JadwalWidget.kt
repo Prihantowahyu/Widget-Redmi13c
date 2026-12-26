@@ -27,13 +27,15 @@ import java.time.LocalDate
 
 const val AWAL = "26/12 Presentasi Sholat Jenazah & Fardhu\n26/12 Presentasi kegiatan Kemuhammadiyahan\nSelasa: Mengajar XI TKJ 3 + Imam Dzuhur"
 
+const val TELP = "087775600462"
+
 class JadwalWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val data = context.getSharedPreferences("w", 0)
         when (intent.action) {
             "salin" -> {
                 val label = intent.getStringExtra("label") ?: return
-                val isi = data.getString(label, "").orEmpty()
+                val isi = data.getString(label, if (label == "TELP") TELP else "").orEmpty()
                 if (isi.isEmpty()) {
                     Toast.makeText(context, "Isi dulu $label di aplikasi", Toast.LENGTH_SHORT).show()
                     return
@@ -141,12 +143,13 @@ class JadwalWidget : AppWidgetProvider() {
         val tampil = data.getBoolean("tampil", true)
         v.setTextViewText(R.id.profil, "PROFIL AKADEMIK  [ ${if (tampil) "SEMBUNYIKAN" else "TAMPILKAN"} ]")
         v.setViewVisibility(R.id.kotak, if (tampil) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.k3, if (tampil) View.VISIBLE else View.GONE)
         fun aksi(kode: Int, i: Intent) = PendingIntent.getBroadcast(context, kode, i,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         v.setOnClickPendingIntent(R.id.profil, aksi(1, Intent(context, JadwalWidget::class.java).setAction("profil")))
-        val kotak = intArrayOf(R.id.k0, R.id.k1, R.id.k2)
-        arrayOf("NIM", "KEY", "PRODI").forEachIndexed { n, label ->
-            val isi = data.getString(label, "").orEmpty()
+        val kotak = intArrayOf(R.id.k0, R.id.k1, R.id.k2, R.id.k3)
+        arrayOf("NIM", "KEY", "PRODI", "TELP").forEachIndexed { n, label ->
+            val isi = data.getString(label, if (label == "TELP") TELP else "").orEmpty()
             v.setTextViewText(kotak[n], "$label\n${isi.ifEmpty { "-" }}")
             val salin = Intent(context, JadwalWidget::class.java).setAction("salin").putExtra("label", label)
             v.setOnClickPendingIntent(kotak[n], aksi(2 + n, salin))

@@ -27,10 +27,10 @@ class MainActivity : Activity() {
         var level = pref.getInt("bg", 1)
         val pilih = Button(this).apply { text = "Transparansi: ${nama[level]}" }
         pilih.setOnClickListener { level = (level + 1) % 3; pilih.text = "Transparansi: ${nama[level]}" }
-        val kolom = arrayOf("NIM", "KEY", "PRODI").map { label ->
-            EditText(this).apply { hint = label; setText(pref.getString(label, "")) }
+        val kolom = arrayOf("NIM", "KEY", "PRODI", "TELP").map { label ->
+            EditText(this).apply { hint = label; setText(pref.getString(label, if (label == "TELP") TELP else "")) }
         }
-        val had = EditText(this).apply { setText(pref.getString("hadits", HADITS)); maxLines = 6 }
+        val had = EditText(this).apply { setText(pref.getString("kutipan", HADITS)); maxLines = 6 }
         setContentView(android.widget.ScrollView(this).apply { addView(LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL; setPadding(32, 64, 32, 32)
             kolom.forEach { addView(it) }
@@ -44,9 +44,9 @@ class MainActivity : Activity() {
             addView(tombol)
             addView(had)
             addView(Button(this@MainActivity).apply {
-                text = "Simpan hadits"
+                text = "Simpan kutipan"
                 setOnClickListener {
-                    pref.edit().putString("hadits", had.text.toString()).apply()
+                    pref.edit().putString("kutipan", had.text.toString()).apply()
                     val m = AppWidgetManager.getInstance(this@MainActivity)
                     JadwalWidget().onUpdate(this@MainActivity, m,
                         m.getAppWidgetIds(ComponentName(this@MainActivity, JadwalWidget::class.java)))
