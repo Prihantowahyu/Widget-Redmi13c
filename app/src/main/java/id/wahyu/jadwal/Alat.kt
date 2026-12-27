@@ -93,6 +93,55 @@ fun bacaJadwalInfo(teks: String): HasilJadwal {
 
 fun bacaJadwal(teks: String): Map<Int, List<Kuliah>> = bacaJadwalInfo(teks).jadwal
 
+data class JadwalHarian(val mulaiTgl: LocalDate, val selesaiTgl: LocalDate, val mulai: String, val selesai: String, val nama: String)
+
+private fun parseTanggalJadwal(s: String): LocalDate? {
+    val t = s.trim()
+    Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})$""").find(t)?.destructured?.let { (y, m, d) ->
+        return runCatching { LocalDate.of(y.toInt(), m.toInt(), d.toInt()) }.getOrNull()
+    }
+    Regex("""^(\d{1,2})/(\d{1,2})/(\d{4})$""").find(t)?.destructured?.let { (d, m, y) ->
+        return runCatching { LocalDate.of(y.toInt(), m.toInt(), d.toInt()) }.getOrNull()
+    }
+    return null
+}
+
+// Format baris jadwal harian (1 hari / beberapa hari):
+//   2026-12-28|09.00-11.00|Rapat Panitia
+//   2026-12-28..2026-12-30|08.00-12.00|Pelatihan
+fun bacaJadwalHarian(teks: String): List<JadwalHarian> {
+    val pola = Regex("""^([^|]+)\s*\|\s*(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})\s*\|\s*(.+)$""")
+    return teks.removePrefix("\uFEFF").lines().mapNotNull { raw ->
+        val baris = raw.trim()
+        if (baris.isEmpty() || baris.startsWith("#")) return@mapNotNull null
+        val c = pola.find(baris) ?: return@mapNotNull null
+        val (tglRaw, j1, m1, j2, m2, nama) = c.destructured
+        val bagianTgl = tglRaw.split("..")
+        val t1 = parseTanggalJadwal(bagianTgl[0]) ?: return@mapNotNull null
+        val t2 = if (bagianTgl.size >= 2) parseTanggalJadwal(bagianTgl[1]) ?: return@mapNotNull null else t1
+        val tm1 = j1.toInt() * 60 + m1.toInt()
+        val tm2 = j2.toInt() * 60 + m2.toInt()
+        val sah = !t2.isBefore(t1) && j1.toInt() < 24 && j2.toInt() < 24 && m1.toInt() < 60 && m2.toInt() < 60 && tm2 > tm1
+        if (!sah) null
+        else JadwalHarian(t1, t2, "${j1.padStart(2, '0')}.$m1", "${j2.padStart(2, '0')}.$m2", nama.trim())
+    }
+}
+
+// Gabungkan jadwal terusan (mingguan) + jadwal harian aktif pada tanggal tertentu, urut jam mulai
+fun gabungJadwalTanggal(rutin: Map<Int, List<Kuliah>>, harian: List<JadwalHarian>, tgl: LocalDate, dow: Int): List<Kuliah> {
+    val dariRutin = rutin[dow].orEmpty()
+    val dariHarian = harian.filter { !tgl.isBefore(it.mulaiTgl) && !tgl.isAfter(it.selesaiTgl) }
+        .map { Kuliah(it.mulai, it.selesai, it.nama, harian = true) }
+    return (dariRutin + dariHarian).sortedBy { menitJam(it.mulai) }
+}
+
+// Buang jadwal harian yang sudah lewat tanggal selesainya agar tetap rapi
+fun jadwalHarianAktifTeks(teks: String, hariIni: LocalDate): String =
+    bacaJadwalHarian(teks).filter { !it.selesaiTgl.isBefore(hariIni) }.joinToString("\n") {
+        val tgl = if (it.mulaiTgl == it.selesaiTgl) it.mulaiTgl.toString() else "${it.mulaiTgl}..${it.selesaiTgl}"
+        "$tgl|${it.mulai}-${it.selesai}|${it.nama}"
+    }
+
 // Menit berikutnya saat tampilan harus berubah: waktu sholat, mulai/selesai kuliah, atau ganti hari
 fun menitBerikut(menit: Int, sholat: Int, kuliah: List<Kuliah>): Int {
     val batas = kuliah.flatMap { listOf(menitJam(it.mulai), menitJam(it.selesai)) }
@@ -128,7 +177,7 @@ fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
     }
 }
 
-private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "pengajian", "kutipan_filter", "sapa_nama", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
+private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "jadwal_harian", "kutipan", "pengajian", "kutipan_filter", "sapa_nama", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
 private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval", "live_interval")
 private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil", "kutipan_tampil", "live_aktif")
 

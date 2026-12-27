@@ -403,12 +403,20 @@ class MainActivity : Activity() {
                     setOnClickListener { unduhSekarang(this) }
                 },
                 Button(this@MainActivity).apply {
-                    text = "Impor jadwal kuliah/mengajar (.txt)"
+                    text = "Impor jadwal terusan/mingguan (.txt)"
                     setOnClickListener { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_JADWAL) }
                 },
                 Button(this@MainActivity).apply {
-                    text = "Edit jadwal kuliah/mengajar manual"
+                    text = "Edit jadwal terusan/mingguan manual"
                     setOnClickListener { dialogEditJadwal() }
+                },
+                Button(this@MainActivity).apply {
+                    text = "+ Tambah jadwal harian (1 / beberapa hari)"
+                    setOnClickListener { dialogTambahJadwalHarian() }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Edit / hapus jadwal harian"
+                    setOnClickListener { dialogEditJadwalHarian() }
                 },
                 Button(this@MainActivity).apply {
                     text = "Impor pengajian Gondanglegi (.txt)"
@@ -520,6 +528,79 @@ class MainActivity : Activity() {
                     PengingatReceiver.jadwalkan(this)
                     Toast.makeText(this, "$jumlah jadwal disimpan", Toast.LENGTH_SHORT).show()
                 }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun dialogTambahJadwalHarian() {
+        val cal = Calendar.getInstance()
+        DatePickerDialog(this, { _, y1, m1, d1 ->
+            val tglMulai = LocalDate.of(y1, m1 + 1, d1)
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(36, 16, 36, 8)
+            }
+            val etDurasi = EditText(this).apply {
+                hint = "Durasi hari (1 = sehari, 3 = 3 hari)"
+                inputType = InputType.TYPE_CLASS_NUMBER
+                setText("1")
+            }
+            val etJam = EditText(this).apply {
+                hint = "Jam (contoh: 09.00-11.00)"
+                setText("08.00-10.00")
+            }
+            val etNama = EditText(this).apply {
+                hint = "Nama kegiatan / jadwal"
+            }
+            panel.addView(etDurasi)
+            panel.addView(etJam)
+            panel.addView(etNama)
+            AlertDialog.Builder(this)
+                .setTitle("Jadwal harian mulai $tglMulai")
+                .setView(panel)
+                .setPositiveButton("Tambah") { _, _ ->
+                    val durasi = etDurasi.text.toString().trim().toIntOrNull()?.coerceIn(1, 60) ?: 1
+                    val jam = etJam.text.toString().trim()
+                    val nama = etNama.text.toString().trim()
+                    val tglSelesai = tglMulai.plusDays((durasi - 1).toLong())
+                    val tglStr = if (tglMulai == tglSelesai) "$tglMulai" else "$tglMulai..$tglSelesai"
+                    val barisBaru = "$tglStr|$jam|$nama"
+                    if (nama.isEmpty() || bacaJadwalHarian(barisBaru).isEmpty()) {
+                        Toast.makeText(this, "Periksa jam (HH.mm-HH.mm) dan nama kegiatan", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    val pref = getSharedPreferences("w", 0)
+                    val lama = jadwalHarianAktifTeks(pref.getString("jadwal_harian", "").orEmpty(), LocalDate.now())
+                    val gabungan = if (lama.isEmpty()) barisBaru else "$lama\n$barisBaru"
+                    pref.edit().putString("jadwal_harian", gabungan).apply()
+                    segarkanWidget(this)
+                    PengingatReceiver.jadwalkan(this)
+                    Toast.makeText(this, "Jadwal harian ditambahkan ($durasi hari)", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun dialogEditJadwalHarian() {
+        val pref = getSharedPreferences("w", 0)
+        val aktif = jadwalHarianAktifTeks(pref.getString("jadwal_harian", "").orEmpty(), LocalDate.now())
+        val input = EditText(this).apply {
+            hint = "Format:\n2026-12-28|09.00-11.00|Rapat\n2026-12-28..2026-12-30|08.00-12.00|Pelatihan"
+            setText(aktif)
+            minLines = 6
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Jadwal Harian (1 / Beberapa Hari)")
+            .setView(input)
+            .setPositiveButton("Simpan") { _, _ ->
+                val bersih = jadwalHarianAktifTeks(input.text.toString(), LocalDate.now())
+                pref.edit().putString("jadwal_harian", bersih).apply()
+                segarkanWidget(this)
+                PengingatReceiver.jadwalkan(this)
+                val n = if (bersih.isBlank()) 0 else bersih.lines().size
+                Toast.makeText(this, "$n jadwal harian aktif disimpan", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Batal", null)
             .show()

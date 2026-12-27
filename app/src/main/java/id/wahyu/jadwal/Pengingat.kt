@@ -75,6 +75,7 @@ class PengingatReceiver : BroadcastReceiver() {
             val kota = kotaAktif(pref)
             val simpanan = pref.getString("online", "").orEmpty()
             val jadwalMap = pref.getString("jadwal", null)?.let { bacaJadwal(it) } ?: JADWAL
+            val jadwalHarian = bacaJadwalHarian(pref.getString("jadwal_harian", "").orEmpty())
             val namaSholat = arrayOf("Subuh", "Dhuha", "Dzuhur", "Ashar", "Maghrib", "Isya")
 
             fun keMillis(tgl: LocalDate, menitDariNol: Int): Long {
@@ -108,7 +109,7 @@ class PengingatReceiver : BroadcastReceiver() {
 
                 if (ingatJadwal) {
                     val dow = cal.get(Calendar.DAY_OF_WEEK)
-                    jadwalMap[dow].orEmpty().forEachIndexed { idx, k ->
+                    gabungJadwalTanggal(jadwalMap, jadwalHarian, tgl, dow).forEachIndexed { idx, k ->
                         val mMulai = menitJam(k.mulai)
                         if (mMulai >= 0) {
                             val tAcara = keMillis(tgl, mMulai - 15)

@@ -68,16 +68,18 @@ class MiniWidget : AppWidgetProvider() {
         v.setChronometerCountDown(R.id.mini_hitung, true)
         v.setChronometer(R.id.mini_hitung, SystemClock.elapsedRealtime() + sisa, "${nama[n]}  %s", true)
 
-        val jadwal = pref.getString("jadwal", null)?.let { bacaJadwal(it) } ?: JADWAL
-        val list = jadwal[day].orEmpty()
+        val jadwalRutin = pref.getString("jadwal", null)?.let { bacaJadwal(it) } ?: JADWAL
+        val jadwalHarian = bacaJadwalHarian(pref.getString("jadwal_harian", "").orEmpty())
+        val list = gabungJadwalTanggal(jadwalRutin, jadwalHarian, today, day)
         val aktif = list.firstOrNull { menit < menitJam(it.selesai) }
         val teksJadwal = if (aktif != null) {
             val tag = if (menit >= menitJam(aktif.mulai)) "▶ " else "• "
-            "$tag${aktif.mulai}  ${aktif.nama}"
+            val kh = if (aktif.harian) "[H] " else ""
+            "$tag${aktif.mulai}  $kh${aktif.nama}"
         } else {
             val hariBesok = day % 7 + 1
-            val besokPertama = jadwal[hariBesok]?.firstOrNull()
-            if (besokPertama != null) "Besok ${besokPertama.mulai}  ${besokPertama.nama}"
+            val besokPertama = gabungJadwalTanggal(jadwalRutin, jadwalHarian, today.plusDays(1), hariBesok).firstOrNull()
+            if (besokPertama != null) "Besok ${besokPertama.mulai}  ${if (besokPertama.harian) "[H] " else ""}${besokPertama.nama}"
             else "Tidak ada jadwal hari ini"
         }
         v.setTextViewText(R.id.mini_jadwal, teksJadwal)

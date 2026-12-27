@@ -216,17 +216,19 @@ class JadwalWidget : AppWidgetProvider() {
         )
 
         val berkas = pref.getString("jadwal", null)
-        val jadwal = berkas?.let { bacaJadwal(it) } ?: JADWAL
-        val list = jadwal[day].orEmpty()
-        // Semua kuliah hari ini selesai: tampilkan jadwal besok
+        val jadwalRutin = berkas?.let { bacaJadwal(it) } ?: JADWAL
+        val jadwalHarian = bacaJadwalHarian(pref.getString("jadwal_harian", "").orEmpty())
+        val list = gabungJadwalTanggal(jadwalRutin, jadwalHarian, today, day)
+        // Semua jadwal hari ini selesai: tampilkan jadwal besok
         val besok = list.isNotEmpty() && list.all { menit >= menitJam(it.selesai) }
         val hariBesok = day % 7 + 1
-        val tampilList = if (besok) jadwal[hariBesok].orEmpty() else list
+        val tampilList = if (besok) gabungJadwalTanggal(jadwalRutin, jadwalHarian, today.plusDays(1), hariBesok) else list
         val judulJadwal = if (besok) "JADWAL BESOK (${hari[hariBesok - 1].uppercase()})" else "JADWAL HARI INI"
         val isi = if (tampilList.isEmpty()) "Tidak ada jadwal" else tampilList.joinToString("<br>") {
             val mMulai = menitJam(it.mulai)
             val mSelesai = menitJam(it.selesai)
-            val teks = "${it.mulai}&nbsp;&nbsp;${TextUtils.htmlEncode(it.nama)}"
+            val penandaHarian = if (it.harian) "<font color='#FCD34D'>[H]</font> " else ""
+            val teks = "${it.mulai}&nbsp;&nbsp;$penandaHarian${TextUtils.htmlEncode(it.nama)}"
             if (!besok && menit >= mSelesai) "<font color='#94A3B8'>✓ $teks</font>"
             else if (!besok && menit >= mMulai) {
                 val sisaMnt = mSelesai - menit
