@@ -128,7 +128,7 @@ fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
     }
 }
 
-private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "pengajian", "kutipan_filter", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
+private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "pengajian", "kutipan_filter", "sapa_nama", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
 private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval", "live_interval")
 private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil", "kutipan_tampil", "live_aktif")
 

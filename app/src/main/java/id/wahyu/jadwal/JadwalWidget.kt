@@ -29,9 +29,9 @@ import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
 import java.util.Calendar
 
-const val AWAL = "26/12 Presentasi Sholat Jenazah & Fardhu\n26/12 Presentasi kegiatan Kemuhammadiyahan"
+const val AWAL = ""
 
-const val TELP = "087775600462"
+const val TELP = ""
 
 class JadwalWidget : AppWidgetProvider() {
     companion object {
@@ -150,7 +150,8 @@ class JadwalWidget : AppWidgetProvider() {
             "${hari[day - 1]} ${pasaranJawa(today)}, ${today.dayOfMonth} ${bulan[today.monthValue - 1]} ${today.year}\n${h.get(ChronoField.DAY_OF_MONTH)} ${hb[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)} H"
         )
         val sapa = when (menit / 60) { in 4..10 -> "pagi"; in 11..14 -> "siang"; in 15..17 -> "sore"; else -> "malam" }
-        v.setTextViewText(R.id.salam, "Selamat $sapa, Pak Wahyu")
+        val namaSapa = pref.getString("sapa_nama", "").orEmpty().trim()
+        v.setTextViewText(R.id.salam, if (namaSapa.isNotEmpty()) "Selamat $sapa, $namaSapa" else "Selamat $sapa")
 
         val kota = kotaAktif(pref)
         val nama = arrayOf("Subuh", "Dhuha", "Dzuhur", "Ashar", "Maghrib", "Isya")

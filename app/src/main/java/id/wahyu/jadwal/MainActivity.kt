@@ -39,6 +39,7 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     private lateinit var isi: EditText
     private lateinit var had: EditText
+    private lateinit var etNamaSapa: EditText
     private lateinit var kolom: List<EditText>
     private lateinit var tvStat: TextView
     private var level = 1
@@ -94,6 +95,11 @@ class MainActivity : Activity() {
         koreksi = pref.getInt("hijri", 0)
         modeTasbih = pref.getInt("tasbih_mode", 0).coerceIn(0, NAMA_MODE_TASBIH.lastIndex)
         kotaDipilih = kotaAktif(pref)
+
+        etNamaSapa = gayaEdit(EditText(this).apply {
+            hint = "Nama sapaan (opsional, mis: Pak Wahyu)"
+            setText(pref.getString("sapa_nama", ""))
+        })
 
         kolom = arrayOf("NIM", "KEY", "PRODI", "TELP").map { label ->
             gayaEdit(EditText(this).apply {
@@ -362,7 +368,7 @@ class MainActivity : Activity() {
                 setPadding(0, 4, 0, 22)
             })
 
-            addView(buatKartu("PROFIL AKADEMIK", *(profilViews + barisFoto).toTypedArray()))
+            addView(buatKartu("PROFIL AKADEMIK", *(listOf(etNamaSapa) + profilViews + barisFoto).toTypedArray()))
             addView(buatKartu(
                 "DEADLINE & CATATAN",
                 isi,
@@ -620,6 +626,7 @@ class MainActivity : Activity() {
     private fun simpanSemua(pasangWidget: Boolean) {
         val pref = getSharedPreferences("w", 0)
         pref.edit()
+            .putString("sapa_nama", etNamaSapa.text.toString().trim())
             .putString("note", isi.text.toString())
             .putString("kutipan", had.text.toString())
             .putInt("bg", level)
