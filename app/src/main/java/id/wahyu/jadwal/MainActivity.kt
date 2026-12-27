@@ -427,7 +427,14 @@ class MainActivity : Activity() {
                     setOnClickListener { dialogEditPengajian() }
                 }
             ))
-            addView(buatKartu("PENGINGAT & LIVE KAJIAN", cbSholat, cbJadwal, cbDeadline, cbLiveAktif, btnIntervalLive))
+            addView(buatKartu(
+                "PENGINGAT & LIVE KAJIAN",
+                cbSholat, cbJadwal, cbDeadline, cbLiveAktif, btnIntervalLive,
+                Button(this@MainActivity).apply {
+                    text = "Kelola Daftar Sosmed Live"
+                    setOnClickListener { dialogKelolaLive() }
+                }
+            ))
             addView(buatKartu(
                 "BACKUP, PERFORMA & UPDATE",
                 barisBackup,
@@ -601,6 +608,41 @@ class MainActivity : Activity() {
                 PengingatReceiver.jadwalkan(this)
                 val n = if (bersih.isBlank()) 0 else bersih.lines().size
                 Toast.makeText(this, "$n jadwal harian aktif disimpan", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun dialogKelolaLive() {
+        val pref = getSharedPreferences("w", 0)
+        val teksAwal = formatChannelLive(daftarChannelAktif(this))
+        val input = EditText(this).apply {
+            hint = "Format per baris: Nama|https://www.youtube.com/@handle/live"
+            setText(teksAwal)
+            minLines = 7
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Daftar Sosmed Cek Live (YT/TikTok)")
+            .setView(input)
+            .setPositiveButton("Simpan") { _, _ ->
+                val list = bacaChannelLive(input.text.toString())
+                if (list.isEmpty()) {
+                    Toast.makeText(this, "Daftar kosong, memakai daftar default", Toast.LENGTH_SHORT).show()
+                    pref.edit().remove("live_channels").remove("yt_live").remove("yt_live_notified").apply()
+                } else {
+                    pref.edit()
+                        .putString("live_channels", formatChannelLive(list))
+                        .remove("yt_live")
+                        .remove("yt_live_notified")
+                        .apply()
+                    Toast.makeText(this, "${list.size} channel live disimpan", Toast.LENGTH_SHORT).show()
+                }
+                segarkanWidget(this)
+            }
+            .setNeutralButton("Reset Default") { _, _ ->
+                pref.edit().remove("live_channels").remove("yt_live").remove("yt_live_notified").apply()
+                segarkanWidget(this)
+                Toast.makeText(this, "Daftar channel dikembalikan ke default", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Batal", null)
             .show()

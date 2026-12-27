@@ -25,8 +25,38 @@ val DAFTAR_CHANNEL_LIVE = listOf(
     ChannelLive("Muhammad Ali Rahbini", "@muhammadalirahbiniofficial", "https://www.youtube.com/@muhammadalirahbiniofficial/live", "yt"),
     ChannelLive("Rihabuna", "@rihabuna2586", "https://www.youtube.com/@rihabuna2586/live", "yt"),
     ChannelLive("Prihantowhy", "@prihantowhy", "https://www.youtube.com/@prihantowhy/live", "yt"),
+    ChannelLive("MAJ Malang", "@majmalang", "https://www.youtube.com/@majmalang/live", "yt"),
     ChannelLive("Ust. Halimah (TikTok)", "@ustadzahhalimahfans.id", "https://www.tiktok.com/@ustadzahhalimahfans.id/live", "tt")
 )
+
+fun formatChannelLive(list: List<ChannelLive>): String =
+    list.joinToString("\n") { "${it.nama}|${it.url}" }
+
+fun bacaChannelLive(teks: String): List<ChannelLive> = teks.removePrefix("\uFEFF").lines()
+    .map { it.trim() }
+    .filter { it.isNotEmpty() && !it.startsWith("#") }
+    .mapNotNull { baris ->
+        val p = baris.split("|", limit = 2).map { it.trim() }
+        val rawUrl = if (p.size >= 2) p[1] else p[0]
+        if (rawUrl.isEmpty()) return@mapNotNull null
+        var url = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) rawUrl else "https://$rawUrl"
+        val isTt = url.contains("tiktok.com", ignoreCase = true)
+        val bersih = url.substringBefore("?").trimEnd('/')
+        if (bersih.contains("youtube.com/@", ignoreCase = true) && !bersih.endsWith("/live") && !bersih.endsWith("/streams")) {
+            url = "$bersih/live"
+        } else if (isTt && bersih.contains("tiktok.com/@", ignoreCase = true) && !bersih.endsWith("/live")) {
+            url = "$bersih/live"
+        }
+        val handle = Regex("""(@[\w.\-]+)""").find(url)?.groupValues?.getOrNull(1).orEmpty()
+        val nama = if (p.size >= 2 && p[0].isNotEmpty()) p[0] else handle.removePrefix("@").ifEmpty { url }
+        ChannelLive(nama, handle, url, if (isTt) "tt" else "yt")
+    }
+
+fun daftarChannelAktif(context: Context): List<ChannelLive> {
+    val raw = context.getSharedPreferences("w", 0).getString("live_channels", null)
+    if (raw.isNullOrBlank()) return DAFTAR_CHANNEL_LIVE
+    return bacaChannelLive(raw).ifEmpty { DAFTAR_CHANNEL_LIVE }
+}
 
 private fun ambilHtmlRingkas(alamat: String): String {
     val c = URL(alamat).openConnection() as HttpURLConnection
@@ -98,7 +128,7 @@ private fun notifLive(context: Context, nama: String, url: String, notifId: Int)
 // Cek semua channel YouTube/TikTok; simpan hasil "Nama|URL" per baris di SharedPreferences("w").
 // Kirim notifikasi sekali saat channel baru berubah dari tidak live -> sedang live.
 fun cekSemuaLiveYoutube(context: Context): Boolean {
-    val hasil = DAFTAR_CHANNEL_LIVE.mapNotNull { cekSatuChannelLive(it) }
+    val hasil = daftarChannelAktif(context).mapNotNull { cekSatuChannelLive(it) }
     val teksBaru = hasil.joinToString("\n") { "${it.first}|${it.second}" }
     val pref = context.getSharedPreferences("w", 0)
     val teksLama = pref.getString("yt_live", "").orEmpty()
