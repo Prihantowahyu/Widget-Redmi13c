@@ -121,4 +121,5 @@
 <TextView android:id="@+id/next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textStyle="bold" android:textColor="#FCD34D" android:gravity="end" android:paddingVertical="2dp" android:text="LANJUT ›"/>
 </LinearLayout>
 </LinearLayout>
+<TextView android:id="@+id/credit" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:shadowColor="#CC000000" android:shadowRadius="2" android:shadowDy="1" android:textSize="11sp" android:textColor="#94A3B8" android:maxLines="1" android:ellipsize="end" android:text="© Prihantowhy"/>
 </LinearLayout>

@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private lateinit var cbJadwal: CheckBox
     private lateinit var cbDeadline: CheckBox
     private lateinit var cbMalam: CheckBox
+    private lateinit var cbTampilKutipan: CheckBox
 
     private fun buatKartu(judul: String, vararg views: View): LinearLayout {
         val kartu = LinearLayout(this).apply {
@@ -209,6 +210,14 @@ class MainActivity : Activity() {
                 segarkanWidget(this@MainActivity)
             }
         })
+        cbTampilKutipan = gayaCb(CheckBox(this).apply {
+            text = "Tampilkan kartu Motivasi & Pengingat"
+            isChecked = pref.getBoolean("kutipan_tampil", true)
+            setOnCheckedChangeListener { _, checked ->
+                pref.edit().putBoolean("kutipan_tampil", checked).apply()
+                segarkanWidget(this@MainActivity)
+            }
+        })
 
         val barisFoto = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -337,7 +346,12 @@ class MainActivity : Activity() {
                 "TAMPILAN & MOTIVASI",
                 pilihBg,
                 cbMalam,
+                cbTampilKutipan,
                 btnInterval,
+                Button(this@MainActivity).apply {
+                    text = "Filter Kategori Kutipan"
+                    setOnClickListener { dialogFilterKutipan() }
+                },
                 btnModeTasbih,
                 had
             ))
@@ -352,6 +366,10 @@ class MainActivity : Activity() {
                 Button(this@MainActivity).apply {
                     text = "Impor jadwal kuliah/mengajar (.txt)"
                     setOnClickListener { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*"), REQ_JADWAL) }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Edit jadwal kuliah/mengajar manual"
+                    setOnClickListener { dialogEditJadwal() }
                 },
                 Button(this@MainActivity).apply {
                     text = "Impor pengajian Gondanglegi (.txt)"
@@ -393,7 +411,17 @@ class MainActivity : Activity() {
                 textSize = 12f
                 setTextColor(0xFF94A3B8.toInt())
                 gravity = Gravity.CENTER
-                setPadding(0, 6, 0, 8)
+                setPadding(0, 6, 0, 2)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Dibuat oleh Prihantowhy  •  prihantowhy.blogspot.com"
+                textSize = 12f
+                setTextColor(0xFF7DD3FC.toInt())
+                gravity = Gravity.CENTER
+                setPadding(0, 4, 0, 12)
+                setOnClickListener {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://prihantowhy.blogspot.com")))
+                }
             })
         }
 
@@ -405,6 +433,57 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra("cek_update", false)) {
             cekUpdateSekarang()
         }
+    }
+
+    private fun dialogFilterKutipan() {
+        val pref = getSharedPreferences("w", 0)
+        val kategori = arrayOf("QURAN", "HADITS", "ADAB", "ILMU", "SUNNAH", "DZIKIR")
+        val aktifLama = pref.getString("kutipan_filter", "").orEmpty()
+            .split(",").map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
+        val dipilih = BooleanArray(kategori.size) { i -> aktifLama.isEmpty() || kategori[i] in aktifLama }
+        AlertDialog.Builder(this)
+            .setTitle("Filter Kategori Kutipan")
+            .setMultiChoiceItems(kategori, dipilih) { _, idx, isChecked -> dipilih[idx] = isChecked }
+            .setPositiveButton("Simpan") { _, _ ->
+                val terpilih = kategori.filterIndexed { i, _ -> dipilih[i] }
+                val hasil = if (terpilih.size == kategori.size || terpilih.isEmpty()) "" else terpilih.joinToString(",")
+                pref.edit().putString("kutipan_filter", hasil).apply()
+                segarkanWidget(this)
+                Toast.makeText(this, if (hasil.isEmpty()) "Semua kategori aktif" else "Filter: $hasil", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun dialogEditJadwal() {
+        val pref = getSharedPreferences("w", 0)
+        val teksAwal = pref.getString("jadwal", null) ?: JADWAL.entries.sortedBy { it.key }.flatMap { (h, list) ->
+            val nama = arrayOf("Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")[h - 1]
+            list.map { "$nama|${it.mulai}-${it.selesai}|${it.nama}" }
+        }.joinToString("\n")
+        val input = EditText(this).apply {
+            hint = "Format: Hari|07.50-09.30|Nama"
+            setText(teksAwal)
+            minLines = 8
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Edit Jadwal Kuliah / Mengajar")
+            .setView(input)
+            .setPositiveButton("Simpan") { _, _ ->
+                val raw = input.text.toString()
+                val hasil = bacaJadwalInfo(raw)
+                val jumlah = hasil.jadwal.values.sumOf { it.size }
+                if (jumlah == 0) {
+                    Toast.makeText(this, "Format tidak terbaca, jadwal lama tetap dipakai", Toast.LENGTH_LONG).show()
+                } else {
+                    pref.edit().putString("jadwal", raw).apply()
+                    segarkanWidget(this)
+                    PengingatReceiver.jadwalkan(this)
+                    Toast.makeText(this, "$jumlah jadwal disimpan", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun dialogEditPengajian() {
@@ -521,6 +600,7 @@ class MainActivity : Activity() {
             .putBoolean("ingat_jadwal", cbJadwal.isChecked)
             .putBoolean("ingat_deadline", cbDeadline.isChecked)
             .putBoolean("mode_malam", cbMalam.isChecked)
+            .putBoolean("kutipan_tampil", cbTampilKutipan.isChecked)
             .also { e -> kolom.forEach { e.putString(it.hint.toString(), it.text.toString().trim()) } }
             .apply()
 

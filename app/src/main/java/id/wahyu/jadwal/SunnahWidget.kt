@@ -130,7 +130,13 @@ class SunnahWidget : AppWidgetProvider() {
             )
         )
 
-        val list = d.getString("kutipan", HADITS).orEmpty().lines().filter { it.isNotBlank() }.ifEmpty { HADITS.lines() }
+        val semuaList = d.getString("kutipan", HADITS).orEmpty().lines().filter { it.isNotBlank() }.ifEmpty { HADITS.lines() }
+        val filterRaw = d.getString("kutipan_filter", "").orEmpty().trim()
+        val filterSet = filterRaw.split(",").map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
+        val list = if (filterSet.isEmpty()) semuaList else semuaList.filter { baris ->
+            val kat = baris.substringBefore("|").trim().uppercase()
+            kat in filterSet
+        }.ifEmpty { semuaList }
         val intervalMnt = d.getInt("kutipan_interval", 15)
         val autoShift = if (intervalMnt > 0) (System.currentTimeMillis() / (intervalMnt * 60000L)).toInt() else 0
         val n = (d.getInt("h", 0) + autoShift).mod(list.size)

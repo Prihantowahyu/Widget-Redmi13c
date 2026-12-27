@@ -89,9 +89,9 @@ class JadwalWidget : AppWidgetProvider() {
                 segarkanWidget(context)
                 val appCtx = context.applicationContext
                 kotlin.concurrent.thread {
-                    if (runCatching { cekSemuaLiveYoutube(appCtx) }.getOrDefault(false)) {
-                        segarkanWidget(appCtx)
-                    }
+                    val liveBerubah = runCatching { cekSemuaLiveYoutube(appCtx) }.getOrDefault(false)
+                    val blogBerubah = runCatching { cekPostinganBlog(appCtx) }.getOrDefault(false)
+                    if (liveBerubah || blogBerubah) segarkanWidget(appCtx)
                 }
             }
             "tasbih", "ulang" -> {
@@ -255,7 +255,7 @@ class JadwalWidget : AppWidgetProvider() {
         )
         v.setOnClickPendingIntent(R.id.btn_set, bukaSet)
 
-        val bannerText = teksBannerHarian(today, menit)
+        val bannerText = teksBannerHarian(today, menit, koreksi)
         if (bannerText != null) {
             v.setTextViewText(R.id.banner, bannerText)
             v.setViewVisibility(R.id.banner, View.VISIBLE)
@@ -375,6 +375,22 @@ class JadwalWidget : AppWidgetProvider() {
         )
 
         SunnahWidget().isi(context, v, today, pref)
+
+        val tampilKutipan = pref.getBoolean("kutipan_tampil", true)
+        v.setViewVisibility(R.id.box_hadits, if (tampilKutipan) View.VISIBLE else View.GONE)
+
+        val blogJudul = pref.getString("blog_title", "").orEmpty().trim()
+        val blogUrl = pref.getString("blog_url", "https://prihantowhy.blogspot.com").orEmpty().ifBlank { "https://prihantowhy.blogspot.com" }
+        val creditText = if (blogJudul.isNotEmpty()) "© Prihantowhy  •  Blog: ${blogJudul.take(36)}" else "© Prihantowhy  •  prihantowhy.blogspot.com"
+        v.setTextViewText(R.id.credit, creditText)
+        val bukaBlog = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(if (blogJudul.isNotEmpty()) blogUrl else "https://prihantowhy.blogspot.com"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        v.setOnClickPendingIntent(
+            R.id.credit,
+            PendingIntent.getActivity(
+                context, 78, bukaBlog, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
 
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
         val halaman = intArrayOf(R.id.page0, R.id.page1, R.id.page2)

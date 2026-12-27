@@ -128,9 +128,9 @@ fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
     }
 }
 
-private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "pengajian", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
+private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "kutipan", "pengajian", "kutipan_filter", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
 private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval")
-private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil")
+private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil", "kutipan_tampil")
 
 fun buatBackupJson(pref: SharedPreferences): String {
     val o = JSONObject()
@@ -178,8 +178,30 @@ fun formatCatatanHtml(aktif: String, hariIni: LocalDate): String {
     }
 }
 
-// Banner pengingat otomatis hari Jumat atau Dzikir Pagi/Petang
-fun teksBannerHarian(hariIni: LocalDate, menit: Int): String? {
+// Deteksi Hari Besar Islam berdasarkan tanggal Hijriah (+ koreksi)
+fun hariBesarIslam(hariIni: LocalDate, koreksi: Long): String? {
+    val h = HijrahDate.from(hariIni.plusDays(koreksi))
+    val tgl = h.get(ChronoField.DAY_OF_MONTH)
+    val bln = h.get(ChronoField.MONTH_OF_YEAR)
+    return when {
+        bln == 1 && tgl == 1 -> "Selamat Tahun Baru Hijriah ${h.get(ChronoField.YEAR)} H"
+        bln == 1 && tgl == 10 -> "Hari Asyura (10 Muharram)"
+        bln == 3 && tgl == 12 -> "Maulid Nabi Muhammad SAW"
+        bln == 7 && tgl == 27 -> "Peringatan Isra Mi'raj"
+        bln == 8 && tgl == 15 -> "Malam / Hari Nisfu Syaban"
+        bln == 9 && tgl == 1 -> "Marhaban Ya Ramadhan"
+        bln == 9 && tgl == 17 -> "Nuzulul Qur'an (17 Ramadhan)"
+        bln == 10 && tgl == 1 -> "Selamat Hari Raya Idul Fitri"
+        bln == 12 && tgl == 9 -> "Hari Arafah (9 Dzulhijjah)"
+        bln == 12 && tgl == 10 -> "Selamat Hari Raya Idul Adha"
+        bln == 12 && tgl in 11..13 -> "Hari Tasyrik ($tgl Dzulhijjah)"
+        else -> null
+    }
+}
+
+// Banner pengingat otomatis: Hari Besar Islam, hari Jumat, atau Dzikir Pagi/Petang
+fun teksBannerHarian(hariIni: LocalDate, menit: Int, koreksi: Long = 0L): String? {
+    hariBesarIslam(hariIni, koreksi)?.let { return "✦ $it" }
     val jam = menit / 60
     if (hariIni.dayOfWeek == DayOfWeek.FRIDAY && jam in 5..17) {
         return "Jumat Mubarak: Al-Kahfi • Shalawat • Doa ba'da Ashar"

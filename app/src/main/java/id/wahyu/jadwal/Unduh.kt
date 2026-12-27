@@ -86,6 +86,32 @@ fun cariKotaOnline(kataKunci: String): List<Pair<String, String>> {
     }
 }
 
+// Ambil 1 posting terbaru dari feed JSON Blogger prihantowhy.blogspot.com
+fun cekPostinganBlog(context: Context): Boolean {
+    val json = ambil("https://prihantowhy.blogspot.com/feeds/posts/default?alt=json&max-results=1")
+    val entry = json.optJSONObject("feed")?.optJSONArray("entry")?.optJSONObject(0) ?: return false
+    val judul = entry.optJSONObject("title")?.optString("\$t")?.trim().orEmpty()
+    val links = entry.optJSONArray("link")
+    var url = "https://prihantowhy.blogspot.com"
+    if (links != null) {
+        for (i in 0 until links.length()) {
+            val l = links.optJSONObject(i) ?: continue
+            if (l.optString("rel") == "alternate") {
+                url = l.optString("href", url)
+                break
+            }
+        }
+    }
+    if (judul.isEmpty()) return false
+    val pref = context.getSharedPreferences("w", 0)
+    val berubah = pref.getString("blog_title", "") != judul || pref.getString("blog_url", "") != url
+    if (berubah) {
+        pref.edit().putString("blog_title", judul).putString("blog_url", url).apply()
+        segarkanWidget(context)
+    }
+    return berubah
+}
+
 fun segarkanWidget(context: Context) {
     val m = AppWidgetManager.getInstance(context)
     val ids = m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java))
@@ -124,6 +150,8 @@ class UnduhJob : JobService() {
                     // Abaikan jika offline atau belum ada rilis
                 }
             }
+            // Cek posting terbaru blog prihantowhy.blogspot.com (numpang JobScheduler 12 jam, super ringan)
+            runCatching { cekPostinganBlog(this) }
             jobFinished(params, false)
         }
         return true
