@@ -50,6 +50,8 @@ class MainActivity : Activity() {
     private lateinit var cbDeadline: CheckBox
     private lateinit var cbMalam: CheckBox
     private lateinit var cbTampilKutipan: CheckBox
+    private lateinit var cbLiveAktif: CheckBox
+    private var liveInterval = 15
 
     private fun buatKartu(judul: String, vararg views: View): LinearLayout {
         val kartu = LinearLayout(this).apply {
@@ -219,6 +221,37 @@ class MainActivity : Activity() {
             }
         })
 
+        cbLiveAktif = gayaCb(CheckBox(this).apply {
+            text = "Deteksi & notifikasi live YouTube/TikTok"
+            isChecked = pref.getBoolean("live_aktif", true)
+            setOnCheckedChangeListener { _, checked ->
+                val e = pref.edit().putBoolean("live_aktif", checked)
+                if (!checked) e.remove("yt_live").remove("yt_live_notified")
+                e.apply()
+                if (checked) {
+                    mintaIzinNotif()
+                    runCatching { LiveJob.pasang(this@MainActivity, paksaUlang = true) }
+                } else {
+                    runCatching { LiveJob.batal(this@MainActivity) }
+                }
+                segarkanWidget(this@MainActivity)
+            }
+        })
+
+        val opsiLive = intArrayOf(15, 30, 60, 180, 360)
+        val labelLive = arrayOf("15 menit", "30 menit", "1 jam", "3 jam", "6 jam")
+        liveInterval = pref.getInt("live_interval", 15).let { v -> if (opsiLive.contains(v)) v else 15 }
+        var idxLive = opsiLive.indexOf(liveInterval)
+        val btnIntervalLive = Button(this).apply { text = "Interval Cek Live: ${labelLive[idxLive]}" }
+        btnIntervalLive.setOnClickListener {
+            idxLive = (idxLive + 1) % opsiLive.size
+            liveInterval = opsiLive[idxLive]
+            btnIntervalLive.text = "Interval Cek Live: ${labelLive[idxLive]}"
+            pref.edit().putInt("live_interval", liveInterval).apply()
+            if (cbLiveAktif.isChecked) runCatching { LiveJob.pasang(this, paksaUlang = true) }
+            Toast.makeText(this, "Interval cek live: ${labelLive[idxLive]}", Toast.LENGTH_SHORT).show()
+        }
+
         val barisFoto = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(Button(this@MainActivity).apply {
@@ -380,7 +413,7 @@ class MainActivity : Activity() {
                     setOnClickListener { dialogEditPengajian() }
                 }
             ))
-            addView(buatKartu("PENGINGAT NOTIFIKASI", cbSholat, cbJadwal, cbDeadline))
+            addView(buatKartu("PENGINGAT & LIVE KAJIAN", cbSholat, cbJadwal, cbDeadline, cbLiveAktif, btnIntervalLive))
             addView(buatKartu(
                 "BACKUP, PERFORMA & UPDATE",
                 barisBackup,
@@ -601,6 +634,8 @@ class MainActivity : Activity() {
             .putBoolean("ingat_deadline", cbDeadline.isChecked)
             .putBoolean("mode_malam", cbMalam.isChecked)
             .putBoolean("kutipan_tampil", cbTampilKutipan.isChecked)
+            .putBoolean("live_aktif", cbLiveAktif.isChecked)
+            .putInt("live_interval", liveInterval)
             .also { e -> kolom.forEach { e.putString(it.hint.toString(), it.text.toString().trim()) } }
             .apply()
 

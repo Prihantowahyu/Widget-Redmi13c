@@ -120,9 +120,14 @@ fun cekSemuaLiveYoutube(context: Context): Boolean {
     return false
 }
 
-// Berjalan tiap 15 menit saat ada internet saja (hemat baterai & tanpa polling saat offline)
+// Berjalan berkala saat ada internet saja (hemat baterai & tanpa polling saat offline)
 class LiveJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
+        val pref = getSharedPreferences("w", 0)
+        if (!pref.getBoolean("live_aktif", true)) {
+            jobFinished(params, false)
+            return false
+        }
         thread {
             val berubah = runCatching { cekSemuaLiveYoutube(this) }.getOrDefault(false)
             if (berubah) segarkanWidget(this)
@@ -136,13 +141,19 @@ class LiveJob : JobService() {
     companion object {
         private const val JOB_ID = 2
 
-        fun pasang(context: Context) {
+        fun pasang(context: Context, paksaUlang: Boolean = false) {
+            val pref = context.getSharedPreferences("w", 0)
             val s = context.getSystemService(JobScheduler::class.java)
-            if (s.getPendingJob(JOB_ID) != null) return
+            if (!pref.getBoolean("live_aktif", true)) {
+                s.cancel(JOB_ID)
+                return
+            }
+            if (!paksaUlang && s.getPendingJob(JOB_ID) != null) return
+            val intervalMnt = pref.getInt("live_interval", 15).coerceAtLeast(15)
             s.schedule(
                 JobInfo.Builder(JOB_ID, ComponentName(context, LiveJob::class.java))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPeriodic(15 * 60 * 1000L)
+                    .setPeriodic(intervalMnt * 60 * 1000L)
                     .build()
             )
         }
