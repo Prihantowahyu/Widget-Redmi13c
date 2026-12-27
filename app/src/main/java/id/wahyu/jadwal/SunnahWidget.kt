@@ -227,6 +227,13 @@ class SunnahWidget : AppWidgetProvider() {
             )
         )
         v.setOnClickPendingIntent(
+            R.id.btn_mc,
+            PendingIntent.getActivity(
+                context, 76, Intent(context, McActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
+        v.setOnClickPendingIntent(
             R.id.btn_jalalah,
             PendingIntent.getActivity(
                 context, 70, Intent(context, JalalahActivity::class.java),
