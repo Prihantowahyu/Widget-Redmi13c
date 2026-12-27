@@ -1,11 +1,19 @@
 package id.wahyu.jadwal
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -63,12 +71,48 @@ private fun cekSatuChannelLive(ch: ChannelLive): Pair<String, String>? {
     return ch.nama to (canonical ?: ch.url)
 }
 
-// Cek semua channel YouTube; simpan hasil "Nama|URL" per baris di SharedPreferences("w"). Kosong jika tidak ada live.
+private fun notifLive(context: Context, nama: String, url: String, notifId: Int) {
+    val izin = Build.VERSION.SDK_INT < 33 ||
+        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    if (!izin) return
+    val nm = context.getSystemService(NotificationManager::class.java)
+    val ch = "live_kajian"
+    if (nm.getNotificationChannel(ch) == null) {
+        nm.createNotificationChannel(NotificationChannel(ch, "Siaran Live Kajian", NotificationManager.IMPORTANCE_HIGH))
+    }
+    val bukaLive = PendingIntent.getActivity(
+        context, notifId,
+        Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val notif = Notification.Builder(context, ch)
+        .setSmallIcon(android.R.drawable.ic_media_play)
+        .setContentTitle("🔴 LIVE: $nama")
+        .setContentText("Ketuk untuk langsung membuka siaran live")
+        .setContentIntent(bukaLive)
+        .setAutoCancel(true)
+        .build()
+    nm.notify(notifId, notif)
+}
+
+// Cek semua channel YouTube/TikTok; simpan hasil "Nama|URL" per baris di SharedPreferences("w").
+// Kirim notifikasi sekali saat channel baru berubah dari tidak live -> sedang live.
 fun cekSemuaLiveYoutube(context: Context): Boolean {
     val hasil = DAFTAR_CHANNEL_LIVE.mapNotNull { cekSatuChannelLive(it) }
     val teksBaru = hasil.joinToString("\n") { "${it.first}|${it.second}" }
     val pref = context.getSharedPreferences("w", 0)
     val teksLama = pref.getString("yt_live", "").orEmpty()
+    val sudahNotif = pref.getString("yt_live_notified", "").orEmpty()
+        .lines().filter { it.isNotBlank() }.toSet()
+
+    val namaAktif = hasil.map { it.first }.toSet()
+    hasil.forEachIndexed { idx, (nama, url) ->
+        if (nama !in sudahNotif) {
+            notifLive(context, nama, url, 900 + idx)
+        }
+    }
+    pref.edit().putString("yt_live_notified", namaAktif.joinToString("\n")).apply()
+
     if (teksBaru != teksLama) {
         pref.edit().putString("yt_live", teksBaru).apply()
         return true
