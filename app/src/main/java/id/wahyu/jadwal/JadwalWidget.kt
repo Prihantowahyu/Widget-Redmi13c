@@ -67,6 +67,12 @@ class JadwalWidget : AppWidgetProvider() {
         PengingatReceiver.batalkan(context)
         UnduhJob.batal(context)
         LiveJob.batal(context)
+        val pref = context.getSharedPreferences("w", 0)
+        if (pref.getBoolean("awake_on", false) && Settings.System.canWrite(context)) {
+            val orig = pref.getInt("orig_screen_timeout", 60000)
+            runCatching { Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, orig) }
+            pref.edit().putBoolean("awake_on", false).remove("orig_screen_timeout").apply()
+        }
         super.onDisabled(context)
     }
 
@@ -79,6 +85,44 @@ class JadwalWidget : AppWidgetProvider() {
             }
             "toggle_key" -> {
                 data.edit().putBoolean("key_tampil", !data.getBoolean("key_tampil", false)).apply()
+                segarkanWidget(context)
+            }
+            "toggle_telp" -> {
+                data.edit().putBoolean("telp_tampil", !data.getBoolean("telp_tampil", false)).apply()
+                segarkanWidget(context)
+            }
+            "toggle_awake" -> {
+                if (!Settings.System.canWrite(context)) {
+                    Toast.makeText(context, "Izinkan 'Ubah setelan sistem' untuk Layar Nyala Terus", Toast.LENGTH_LONG).show()
+                    val i = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(i) }
+                    return
+                }
+                val aktifLama = data.getBoolean("awake_on", false)
+                if (!aktifLama) {
+                    val orig = runCatching {
+                        Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT)
+                    }.getOrDefault(60000)
+                    val simpanOrig = if (orig in 5000..3600000) orig else 60000
+                    runCatching {
+                        Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, Int.MAX_VALUE)
+                    }.onSuccess {
+                        data.edit().putBoolean("awake_on", true).putInt("orig_screen_timeout", simpanOrig).apply()
+                        Toast.makeText(context, "Layar nyala terus: AKTIF", Toast.LENGTH_SHORT).show()
+                    }.onFailure {
+                        Toast.makeText(context, "Gagal mengubah setelan layar", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    val orig = data.getInt("orig_screen_timeout", 60000)
+                    runCatching {
+                        Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, orig)
+                    }
+                    data.edit().putBoolean("awake_on", false).remove("orig_screen_timeout").apply()
+                    val dtk = orig / 1000
+                    val label = if (dtk >= 60) "${dtk / 60} menit" else "$dtk detik"
+                    Toast.makeText(context, "Layar kembali ke setelan semula ($label)", Toast.LENGTH_SHORT).show()
+                }
                 segarkanWidget(context)
             }
             "tab0", "tab1", "tab2" -> {
@@ -337,9 +381,15 @@ class JadwalWidget : AppWidgetProvider() {
 
         val tampil = pref.getBoolean("tampil", true)
         val keyTampil = pref.getBoolean("key_tampil", false)
+        val telpTampil = pref.getBoolean("telp_tampil", false)
+        val awakeOn = pref.getBoolean("awake_on", false)
+        v.setImageViewResource(R.id.btn_awake, if (awakeOn) R.drawable.ic_screen_on else R.drawable.ic_screen_off)
+        v.setInt(R.id.btn_awake, "setBackgroundResource", if (awakeOn) R.drawable.gold else R.drawable.blue)
         v.setTextViewText(R.id.profil, "PROFIL AKADEMIK  [ ${if (tampil) "SEMBUNYIKAN" else "TAMPILKAN"} ]")
         v.setViewVisibility(R.id.kotak, if (tampil) View.VISIBLE else View.GONE)
-        v.setViewVisibility(R.id.k3, if (tampil) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.k3, if (tampil && telpTampil) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.btn_telp, if (tampil) View.VISIBLE else View.GONE)
+        v.setInt(R.id.btn_telp, "setBackgroundResource", if (telpTampil) R.drawable.gold else R.drawable.blue)
         v.setViewVisibility(R.id.btn_key, if (tampil) View.VISIBLE else View.GONE)
         v.setImageViewResource(R.id.icon_key, if (keyTampil) R.drawable.ic_eye_off else R.drawable.ic_eye)
         v.setTextViewText(R.id.text_key, if (keyTampil) "TUTUP" else "KEY")
@@ -348,7 +398,9 @@ class JadwalWidget : AppWidgetProvider() {
             context, kode, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         v.setOnClickPendingIntent(R.id.profil, aksi(1, Intent(context, JadwalWidget::class.java).setAction("profil")))
+        v.setOnClickPendingIntent(R.id.btn_awake, aksi(43, Intent(context, JadwalWidget::class.java).setAction("toggle_awake")))
         v.setOnClickPendingIntent(R.id.btn_refresh, aksi(42, Intent(context, JadwalWidget::class.java).setAction("refresh_manual")))
+        v.setOnClickPendingIntent(R.id.btn_telp, aksi(13, Intent(context, JadwalWidget::class.java).setAction("toggle_telp")))
         v.setOnClickPendingIntent(R.id.btn_key, aksi(12, Intent(context, JadwalWidget::class.java).setAction("toggle_key")))
         val kotak = intArrayOf(R.id.k0, R.id.k1, R.id.k2, R.id.k3)
         arrayOf("NIM", "KEY", "PRODI", "TELP").forEachIndexed { idx, label ->
