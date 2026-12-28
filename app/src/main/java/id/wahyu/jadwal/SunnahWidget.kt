@@ -125,7 +125,7 @@ class SunnahWidget : AppWidgetProvider() {
         fun klik(id: Int, kode: Int, aksi: String) = v.setOnClickPendingIntent(
             id,
             PendingIntent.getBroadcast(
-                context, kode, Intent(context, SunnahWidget::class.java).setAction(aksi),
+                context, kode, Intent(context, SunnahWidget::class.java).setAction(aksi).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         )

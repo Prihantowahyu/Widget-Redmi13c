@@ -220,6 +220,15 @@ fun cekSemuaLiveYoutube(context: Context, perlu: (ChannelLive, Boolean) -> Boole
 class LiveJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val pref = getSharedPreferences("w", 0)
+        if (params.jobId == JOB_SEGARKAN) {
+            thread {
+                if (pref.getBoolean("live_aktif", true)) runCatching { cekSemuaLiveYoutube(this) }
+                runCatching { cekPostinganBlog(this) }
+                segarkanWidget(this)
+                jobFinished(params, false)
+            }
+            return true
+        }
         if (!pref.getBoolean("live_aktif", true)) {
             jobFinished(params, false)
             return false
@@ -243,6 +252,17 @@ class LiveJob : JobService() {
 
     companion object {
         private const val JOB_ID = 2
+        private const val JOB_SEGARKAN = 4
+
+        // Dipanggil dari tombol segarkan di widget
+        fun segarkanSekarang(context: Context) {
+            val s = context.getSystemService(JobScheduler::class.java)
+            fun dasar() = JobInfo.Builder(JOB_SEGARKAN, ComponentName(context, LiveJob::class.java))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            if (Build.VERSION.SDK_INT >= 31 &&
+                s.schedule(dasar().setExpedited(true).build()) == JobScheduler.RESULT_SUCCESS) return
+            s.schedule(dasar().setOverrideDeadline(0).build())
+        }
 
         fun pasang(context: Context, paksaUlang: Boolean = false) {
             JadwalLiveReceiver.jadwalkan(context)

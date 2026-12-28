@@ -63,6 +63,16 @@ class JadwalWidget : AppWidgetProvider() {
         }
     }
 
+    private fun tampilkanTab(v: RemoteViews, aktifTab: Int) {
+        val halaman = intArrayOf(R.id.page0, R.id.page1, R.id.page2)
+        intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
+            val aktifIni = i == aktifTab
+            v.setViewVisibility(halaman[i], if (aktifIni) View.VISIBLE else View.GONE)
+            v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
+            v.setInt(id, "setBackgroundResource", if (aktifIni) R.drawable.tab_on else 0)
+        }
+    }
+
     override fun onDisabled(context: Context) {
         context.getSystemService(AlarmManager::class.java).cancel(pendingUpdate(context, intArrayOf()))
         PengingatReceiver.batalkan(context)
@@ -127,24 +137,18 @@ class JadwalWidget : AppWidgetProvider() {
                 segarkanWidget(context)
             }
             "tab0", "tab1", "tab2" -> {
-                data.edit().putInt("tab", intent.action!!.last().digitToInt()).apply()
-                segarkanWidget(context)
+                val tab = intent.action!!.last().digitToInt()
+                data.edit().putInt("tab", tab).apply()
+                // Hanya ganti halaman, tanpa menghitung ulang seluruh widget, supaya ketukan terasa cepat
+                val v = RemoteViews(context.packageName, layoutWidget(data))
+                tampilkanTab(v, tab)
+                val m = AppWidgetManager.getInstance(context)
+                m.partiallyUpdateAppWidget(m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)), v)
             }
             "refresh_manual" -> {
                 segarkanWidget(context)
-                val appCtx = context.applicationContext
-                val pending = goAsync()
-                kotlin.concurrent.thread {
-                    try {
-                        if (appCtx.getSharedPreferences("w", 0).getBoolean("live_aktif", true)) {
-                            runCatching { cekSemuaLiveYoutube(appCtx) }
-                        }
-                        runCatching { cekPostinganBlog(appCtx) }
-                        segarkanWidget(appCtx)
-                    } finally {
-                        pending.finish()
-                    }
-                }
+                // Jaringan dijalankan sebagai job supaya ketukan berikutnya tidak ikut menunggu
+                LiveJob.segarkanSekarang(context)
             }
             "tasbih", "ulang" -> {
                 val mode = data.getInt("tasbih_mode", 0)
@@ -414,7 +418,7 @@ class JadwalWidget : AppWidgetProvider() {
         v.setTextViewText(R.id.text_key, if (keyTampil) "TUTUP" else "KEY")
         v.setTextColor(R.id.text_key, if (keyTampil) 0xFFFCA5A5.toInt() else 0xFFFCD34D.toInt())
         fun aksi(kode: Int, i: Intent) = PendingIntent.getBroadcast(
-            context, kode, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            context, kode, i.addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         v.setOnClickPendingIntent(R.id.profil, aksi(1, Intent(context, JadwalWidget::class.java).setAction("profil")))
         v.setOnClickPendingIntent(R.id.btn_awake, aksi(43, Intent(context, JadwalWidget::class.java).setAction("toggle_awake")))
@@ -480,12 +484,8 @@ class JadwalWidget : AppWidgetProvider() {
         )
 
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
-        val halaman = intArrayOf(R.id.page0, R.id.page1, R.id.page2)
+        tampilkanTab(v, aktifTab)
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
-            val aktifIni = i == aktifTab
-            v.setViewVisibility(halaman[i], if (aktifIni) View.VISIBLE else View.GONE)
-            v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
-            v.setInt(id, "setBackgroundResource", if (aktifIni) R.drawable.tab_on else 0)
             val tabIntent = Intent(context, JadwalWidget::class.java)
                 .setAction("tab$i")
                 .setData(android.net.Uri.parse("tab:$i"))
