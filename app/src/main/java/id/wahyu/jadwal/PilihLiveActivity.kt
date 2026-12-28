@@ -13,7 +13,7 @@ class PilihLiveActivity : Activity() {
         val raw = getSharedPreferences("w", 0).getString("yt_live", "").orEmpty().trim()
         val list = raw.lines().mapNotNull { b ->
             val p = b.split("|")
-            if (p.size >= 2 && p[0].isNotBlank() && p[1].isNotBlank()) p[0] to p[1] else null
+            if (p.size >= 2 && p[0].isNotBlank() && p[1].isNotBlank()) Triple(p[0], p[1], p.getOrElse(2) { "" }) else null
         }
         if (list.isEmpty()) {
             finish()
@@ -24,7 +24,7 @@ class PilihLiveActivity : Activity() {
             finish()
             return
         }
-        val labels = list.map { "🔴 ${it.first}" }.toTypedArray()
+        val labels = list.map { (nama, _, judul) -> if (judul.isEmpty()) "🔴 $nama" else "🔴 $nama\n$judul" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Pilih Siaran LIVE")
             .setItems(labels) { _, i ->

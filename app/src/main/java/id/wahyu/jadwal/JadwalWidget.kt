@@ -216,10 +216,13 @@ class JadwalWidget : AppWidgetProvider() {
         val liveRaw = pref.getString("yt_live", "").orEmpty().trim()
         val liveList = liveRaw.lines().mapNotNull { b ->
             val p = b.split("|")
-            if (p.size >= 2 && p[0].isNotBlank() && p[1].isNotBlank()) p[0] to p[1] else null
+            if (p.size >= 2 && p[0].isNotBlank() && p[1].isNotBlank()) Triple(p[0], p[1], p.getOrElse(2) { "" }) else null
         }
         if (liveList.isNotEmpty()) {
-            val teksLive = "🔴 LIVE: " + liveList.joinToString("  •  ") { it.first }
+            // Satu blok per channel: nama, lalu judul siaran di baris bawahnya
+            val teksLive = liveList.joinToString("\n") { (nama, _, judul) ->
+                if (judul.isEmpty()) "🔴 LIVE: $nama" else "🔴 LIVE: $nama\n${judul.take(90)}"
+            }
             v.setTextViewText(R.id.box_live, teksLive)
             v.setViewVisibility(R.id.box_live, View.VISIBLE)
             val liveIntent = if (liveList.size == 1) {

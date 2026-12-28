@@ -13,7 +13,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.text.Html
 import android.os.Build
+import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -86,7 +88,26 @@ private fun ambilHtmlRingkas(alamat: String): Pair<Int, String> {
     }
 }
 
-data class StatusChannelLive(val nama: String, val url: String, val status: String, val isLive: Boolean)
+data class StatusChannelLive(val nama: String, val url: String, val status: String, val isLive: Boolean, val judul: String = "")
+
+// Judul disimpan satu baris tanpa "|" karena "|" dipakai sebagai pemisah simpanan
+private fun rapikanJudul(mentah: String): String =
+    Html.fromHtml(mentah, Html.FROM_HTML_MODE_LEGACY).toString()
+        .replace('|', '-').replace(Regex("""\s+"""), " ").trim()
+
+private fun judulYoutube(html: String): String =
+    Regex("""<meta (?:name="title"|property="og:title") content="([^"]*)"""")
+        .find(html)?.groupValues?.get(1)?.let(::rapikanJudul).orEmpty()
+
+private fun judulTiktok(html: String): String {
+    val awal = html.indexOf("\"liveRoomInfo\"").coerceAtLeast(html.indexOf("\"liveRoom\""))
+    if (awal < 0) return ""
+    val m = Regex(""""title"\s*:\s*("(?:[^"\\]|\\.)*")""").find(html, awal) ?: return ""
+    // JSONArray dipakai untuk menerjemahkan escape seperti \u0026
+    return runCatching { rapikanJudul(JSONArray("[${m.groupValues[1]}]").getString(0)) }.getOrDefault("")
+}
+
+private fun barisLive(s: StatusChannelLive) = "${s.nama}|${s.url}|${s.judul}"
 
 private fun periksaSatuChannel(ch: ChannelLive): StatusChannelLive {
     val (code, html) = runCatching { ambilHtmlRingkas(
@@ -101,7 +122,7 @@ private fun periksaSatuChannel(ch: ChannelLive): StatusChannelLive {
     if (ch.platform == "tt") {
         val sedangLiveTt = html.contains("\"liveRoomInfo\"") &&
             Regex(""""status"\s*:\s*2\b""").containsMatchIn(html)
-        if (sedangLiveTt) return StatusChannelLive(ch.nama, ch.url, "🔴 LIVE", true)
+        if (sedangLiveTt) return StatusChannelLive(ch.nama, ch.url, "🔴 LIVE", true, judulTiktok(html))
         val adaVerif = html.contains("captcha", true) || !html.contains("\"liveRoomInfo\"")
         return StatusChannelLive(ch.nama, ch.url, if (adaVerif) "Tidak bisa dibaca / dibatasi TikTok" else "Offline", false)
     }
@@ -112,12 +133,7 @@ private fun periksaSatuChannel(ch: ChannelLive): StatusChannelLive {
     }
     val canonical = Regex("""<link rel="canonical" href="(https://www\.youtube\.com/watch\?v=[^"]+)"""")
         .find(html)?.groupValues?.getOrNull(1)
-    return StatusChannelLive(ch.nama, canonical ?: ch.url, "🔴 LIVE", true)
-}
-
-private fun cekSatuChannelLive(ch: ChannelLive): Pair<String, String>? {
-    val res = periksaSatuChannel(ch)
-    return if (res.isLive) res.nama to res.url else null
+    return StatusChannelLive(ch.nama, canonical ?: ch.url, "🔴 LIVE", true, judulYoutube(html))
 }
 
 // Diagnostik lengkap untuk tombol "Tes Cek Live Sekarang" di MainActivity
@@ -125,17 +141,17 @@ fun tesSemuaLiveYoutube(context: Context): List<StatusChannelLive> {
     val semua = daftarChannelAktif(context).map { periksaSatuChannel(it) }
     val live = semua.filter { it.isLive }
     val pref = context.getSharedPreferences("w", 0)
-    val teksBaru = live.joinToString("\n") { "${it.nama}|${it.url}" }
+    val teksBaru = live.joinToString("\n", transform = ::barisLive)
     pref.edit()
         .putString("yt_live", teksBaru)
         .putString("yt_live_notified", live.joinToString("\n") { it.nama })
         .apply()
-    live.forEachIndexed { idx, s -> notifLive(context, s.nama, s.url, 900 + idx) }
+    live.forEachIndexed { idx, s -> notifLive(context, s.nama, s.url, s.judul, 900 + idx) }
     segarkanWidget(context)
     return semua
 }
 
-private fun notifLive(context: Context, nama: String, url: String, notifId: Int) {
+private fun notifLive(context: Context, nama: String, url: String, judul: String, notifId: Int) {
     val izin = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     if (!izin) return
@@ -152,7 +168,7 @@ private fun notifLive(context: Context, nama: String, url: String, notifId: Int)
     val notif = Notification.Builder(context, ch)
         .setSmallIcon(android.R.drawable.ic_media_play)
         .setContentTitle("🔴 LIVE: $nama")
-        .setContentText("Ketuk untuk langsung membuka siaran live")
+        .setContentText(judul.ifEmpty { "Ketuk untuk langsung membuka siaran live" })
         .setContentIntent(bukaLive)
         .setAutoCancel(true)
         .build()
@@ -162,17 +178,17 @@ private fun notifLive(context: Context, nama: String, url: String, notifId: Int)
 // Cek semua channel YouTube/TikTok; simpan hasil "Nama|URL" per baris di SharedPreferences("w").
 // Kirim notifikasi sekali saat channel baru berubah dari tidak live -> sedang live.
 fun cekSemuaLiveYoutube(context: Context): Boolean {
-    val hasil = daftarChannelAktif(context).mapNotNull { cekSatuChannelLive(it) }
-    val teksBaru = hasil.joinToString("\n") { "${it.first}|${it.second}" }
+    val hasil = daftarChannelAktif(context).map { periksaSatuChannel(it) }.filter { it.isLive }
+    val teksBaru = hasil.joinToString("\n", transform = ::barisLive)
     val pref = context.getSharedPreferences("w", 0)
     val teksLama = pref.getString("yt_live", "").orEmpty()
     val sudahNotif = pref.getString("yt_live_notified", "").orEmpty()
         .lines().filter { it.isNotBlank() }.toSet()
 
-    val namaAktif = hasil.map { it.first }.toSet()
-    hasil.forEachIndexed { idx, (nama, url) ->
-        if (nama !in sudahNotif) {
-            notifLive(context, nama, url, 900 + idx)
+    val namaAktif = hasil.map { it.nama }.toSet()
+    hasil.forEachIndexed { idx, s ->
+        if (s.nama !in sudahNotif) {
+            notifLive(context, s.nama, s.url, s.judul, 900 + idx)
         }
     }
     pref.edit().putString("yt_live_notified", namaAktif.joinToString("\n")).apply()

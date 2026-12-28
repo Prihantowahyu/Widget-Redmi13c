@@ -657,7 +657,7 @@ class MainActivity : Activity() {
                 if (hasil == null) {
                     Toast.makeText(act, "Gagal mengecek live", Toast.LENGTH_LONG).show()
                 } else {
-                    val ringkasan = hasil.joinToString("\n\n") { "• ${it.nama}\n  Status: ${it.status}" }
+                    val ringkasan = hasil.joinToString("\n\n") { "• ${it.nama}\n  Status: ${it.status}" + if (it.judul.isEmpty()) "" else "\n  Judul: ${it.judul}" }
                     AlertDialog.Builder(act)
                         .setTitle("Hasil Cek Live (${hasil.count { it.isLive }}/${hasil.size} LIVE)")
                         .setMessage(ringkasan)
