@@ -744,6 +744,7 @@ class MainActivity : Activity() {
         val e = getSharedPreferences("w", 0).edit()
         if (list.isEmpty()) e.remove("live_channels") else e.putString("live_channels", formatChannelLive(list))
         e.remove("yt_live").remove("yt_live_notified").apply()
+        if (cbLiveAktif.isChecked) runCatching { LiveJob.pasang(this) }
         segarkanWidget(this)
         Toast.makeText(this, "Daftar channel disimpan", Toast.LENGTH_SHORT).show()
     }
