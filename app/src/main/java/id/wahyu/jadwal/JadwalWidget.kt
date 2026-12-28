@@ -428,6 +428,20 @@ class JadwalWidget : AppWidgetProvider() {
         v.setOnClickPendingIntent(R.id.btn_refresh, aksi(42, Intent(context, JadwalWidget::class.java).setAction("refresh_manual")))
         v.setOnClickPendingIntent(R.id.btn_telp, aksi(13, Intent(context, JadwalWidget::class.java).setAction("toggle_telp")))
         v.setOnClickPendingIntent(R.id.btn_key, aksi(12, Intent(context, JadwalWidget::class.java).setAction("toggle_key")))
+        // Tombol portal kampus, ikut tampil/sembunyi bersama profil akademik
+        v.setViewVisibility(R.id.portal, if (tampil) View.VISIBLE else View.GONE)
+        listOf(
+            R.id.btn_olu to "https://onlinelearning.uhamka.ac.id/my/",
+            R.id.btn_absen to "https://script.google.com/macros/s/AKfycbx-Y7wBNNncEf9c9S4Za9CELbz6bDuh2s9O76l2KHM/dev",
+            R.id.btn_connect to "https://connect.uhamka.ac.id/"
+        ).forEachIndexed { idx, (id, url) ->
+            val buka = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            v.setOnClickPendingIntent(
+                id,
+                PendingIntent.getActivity(context, 60 + idx, buka, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
+        }
+
         val kotak = intArrayOf(R.id.k0, R.id.k1, R.id.k2, R.id.k3)
         arrayOf("NIM", "KEY", "PRODI", "TELP").forEachIndexed { idx, label ->
             val isiProfil = pref.getString(label, if (label == "TELP") TELP else "").orEmpty()
