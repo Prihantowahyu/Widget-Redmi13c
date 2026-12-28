@@ -51,6 +51,7 @@ class MainActivity : Activity() {
     private lateinit var cbDeadline: CheckBox
     private lateinit var cbMalam: CheckBox
     private lateinit var cbTampilKutipan: CheckBox
+    private lateinit var cbRingkas: CheckBox
     private lateinit var cbLiveAktif: CheckBox
     private var liveInterval = 15
 
@@ -226,6 +227,14 @@ class MainActivity : Activity() {
                 segarkanWidget(this@MainActivity)
             }
         })
+        cbRingkas = gayaCb(CheckBox(this).apply {
+            text = "Mode Ringkas (font widget lebih kecil & lega)"
+            isChecked = pref.getBoolean("mode_ringkas", false)
+            setOnCheckedChangeListener { _, checked ->
+                pref.edit().putBoolean("mode_ringkas", checked).apply()
+                segarkanWidget(this@MainActivity)
+            }
+        })
 
         cbLiveAktif = gayaCb(CheckBox(this).apply {
             text = "Deteksi & notifikasi live YouTube/TikTok"
@@ -385,6 +394,7 @@ class MainActivity : Activity() {
                 "TAMPILAN & MOTIVASI",
                 pilihBg,
                 cbMalam,
+                cbRingkas,
                 cbTampilKutipan,
                 btnInterval,
                 Button(this@MainActivity).apply {
@@ -445,6 +455,10 @@ class MainActivity : Activity() {
                 Button(this@MainActivity).apply {
                     text = "Pintasan Performa HP"
                     setOnClickListener { dialogPerforma() }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Bersihkan Cache Aplikasi"
+                    setOnClickListener { bersihkanCacheApp() }
                 },
                 barisUpdate
             ))
@@ -795,6 +809,7 @@ class MainActivity : Activity() {
             .putBoolean("ingat_deadline", cbDeadline.isChecked)
             .putBoolean("mode_malam", cbMalam.isChecked)
             .putBoolean("kutipan_tampil", cbTampilKutipan.isChecked)
+            .putBoolean("mode_ringkas", cbRingkas.isChecked)
             .putBoolean("live_aktif", cbLiveAktif.isChecked)
             .putInt("live_interval", liveInterval)
             .also { e -> kolom.forEach { e.putString(it.hint.toString(), it.text.toString().trim()) } }
@@ -896,6 +911,23 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun bersihkanCacheApp() {
+        var totalByte = 0L
+        fun hapusRekursif(f: File) {
+            if (f.isDirectory) {
+                f.listFiles()?.forEach { hapusRekursif(it) }
+            }
+            val len = f.length()
+            if (f != cacheDir && runCatching { f.delete() }.getOrDefault(false)) {
+                totalByte += len
+            }
+        }
+        runCatching { hapusRekursif(cacheDir) }
+        val kb = totalByte / 1024L
+        val pesan = if (kb == 0L) "Cache sudah bersih" else if (kb >= 1024L) "Cache dibersihkan (${kb / 1024L} MB)" else "Cache dibersihkan ($kb KB)"
+        Toast.makeText(this, pesan, Toast.LENGTH_SHORT).show()
     }
 
     private fun dialogPerforma() {

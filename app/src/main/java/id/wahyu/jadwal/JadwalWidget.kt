@@ -20,6 +20,7 @@ import android.os.Vibrator
 import android.provider.Settings
 import android.text.Html
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
@@ -440,6 +441,18 @@ class JadwalWidget : AppWidgetProvider() {
 
         val tampilKutipan = pref.getBoolean("kutipan_tampil", true)
         v.setViewVisibility(R.id.box_hadits, if (tampilKutipan) View.VISIBLE else View.GONE)
+
+        val ringkas = pref.getBoolean("mode_ringkas", false)
+        val unitSp = TypedValue.COMPLEX_UNIT_SP
+        v.setTextViewTextSize(R.id.clock, unitSp, if (ringkas) 50f else 62f)
+        v.setTextViewTextSize(R.id.judul, unitSp, if (ringkas) 13.5f else 16f)
+        v.setTextViewTextSize(R.id.salam, unitSp, if (ringkas) 14.5f else 17f)
+        v.setTextViewTextSize(R.id.hitung, unitSp, if (ringkas) 20f else 24f)
+        v.setTextViewTextSize(R.id.jadwal, unitSp, if (ringkas) 13.5f else 16f)
+        v.setTextViewTextSize(R.id.catatan, unitSp, if (ringkas) 13.5f else 16f)
+        v.setTextViewTextSize(R.id.puasa, unitSp, if (ringkas) 13.5f else 16f)
+        v.setTextViewTextSize(R.id.tasbih, unitSp, if (ringkas) 14.5f else 17f)
+        v.setTextViewTextSize(R.id.hadits, unitSp, if (ringkas) 11.5f else 13f)
 
         val blogJudul = pref.getString("blog_title", "").orEmpty().trim()
         val blogUrl = pref.getString("blog_url", "https://prihantowhy.blogspot.com").orEmpty().ifBlank { "https://prihantowhy.blogspot.com" }
