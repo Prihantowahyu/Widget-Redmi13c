@@ -151,7 +151,7 @@ class JadwalWidget : AppWidgetProvider() {
                 val n = if (intent.action == "ulang") 0 else data.getInt("tasbih", 0) + 1
                 data.edit().putInt("tasbih", n).apply()
                 // Hanya perbarui teks tasbih supaya ketukan terasa cepat
-                val v = RemoteViews(context.packageName, R.layout.widget)
+                val v = RemoteViews(context.packageName, layoutWidget(data))
                 v.setTextViewText(R.id.tasbih, teksTasbih(n, mode))
                 val m = AppWidgetManager.getInstance(context)
                 m.partiallyUpdateAppWidget(m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)), v)
@@ -185,7 +185,7 @@ class JadwalWidget : AppWidgetProvider() {
         val hari = arrayOf("Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")
         val bulan = arrayOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
         val hb = arrayOf("Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", "Ramadhan", "Syawal", "Dzulqadah", "Dzulhijjah")
-        val v = RemoteViews(context.packageName, R.layout.widget)
+        val v = RemoteViews(context.packageName, layoutWidget(pref))
 
         val foto = ambilFoto(context)
         if (foto != null) {
@@ -444,15 +444,16 @@ class JadwalWidget : AppWidgetProvider() {
 
         val ringkas = pref.getBoolean("mode_ringkas", false)
         val unitSp = TypedValue.COMPLEX_UNIT_SP
-        v.setTextViewTextSize(R.id.clock, unitSp, if (ringkas) 50f else 62f)
-        v.setTextViewTextSize(R.id.judul, unitSp, if (ringkas) 13.5f else 16f)
-        v.setTextViewTextSize(R.id.salam, unitSp, if (ringkas) 14.5f else 17f)
-        v.setTextViewTextSize(R.id.hitung, unitSp, if (ringkas) 20f else 24f)
-        v.setTextViewTextSize(R.id.jadwal, unitSp, if (ringkas) 13.5f else 16f)
-        v.setTextViewTextSize(R.id.catatan, unitSp, if (ringkas) 13.5f else 16f)
-        v.setTextViewTextSize(R.id.puasa, unitSp, if (ringkas) 13.5f else 16f)
-        v.setTextViewTextSize(R.id.tasbih, unitSp, if (ringkas) 14.5f else 17f)
-        v.setTextViewTextSize(R.id.hadits, unitSp, if (ringkas) 11.5f else 13f)
+        val faktor = skalaWidget(pref) / 100f
+        v.setTextViewTextSize(R.id.clock, unitSp, (if (ringkas) 50f else 62f) * faktor)
+        v.setTextViewTextSize(R.id.judul, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
+        v.setTextViewTextSize(R.id.salam, unitSp, (if (ringkas) 14.5f else 17f) * faktor)
+        v.setTextViewTextSize(R.id.hitung, unitSp, (if (ringkas) 20f else 24f) * faktor)
+        v.setTextViewTextSize(R.id.jadwal, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
+        v.setTextViewTextSize(R.id.catatan, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
+        v.setTextViewTextSize(R.id.puasa, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
+        v.setTextViewTextSize(R.id.tasbih, unitSp, (if (ringkas) 14.5f else 17f) * faktor)
+        v.setTextViewTextSize(R.id.hadits, unitSp, (if (ringkas) 11.5f else 13f) * faktor)
 
         val blogJudul = pref.getString("blog_title", "").orEmpty().trim()
         val blogUrl = pref.getString("blog_url", "https://prihantowhy.blogspot.com").orEmpty().ifBlank { "https://prihantowhy.blogspot.com" }

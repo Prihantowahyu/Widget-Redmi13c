@@ -25,7 +25,7 @@ class KonfirmasiTasbihActivity : Activity() {
             .setPositiveButton("Ulang") { _, _ ->
                 val mode = pref.getInt("tasbih_mode", 0)
                 pref.edit().putInt("tasbih", 0).apply()
-                val v = RemoteViews(packageName, R.layout.widget)
+                val v = RemoteViews(packageName, layoutWidget(pref))
                 v.setTextViewText(R.id.tasbih, teksTasbih(0, mode))
                 val m = AppWidgetManager.getInstance(this)
                 m.partiallyUpdateAppWidget(m.getAppWidgetIds(ComponentName(this, JadwalWidget::class.java)), v)

@@ -141,6 +141,15 @@ class MainActivity : Activity() {
             }
         }
 
+        var idxSkala = PILIHAN_SKALA.indexOf(skalaWidget(pref))
+        val btnSkala = Button(this).apply { text = "Ukuran Widget: ${PILIHAN_SKALA[idxSkala]}%" }
+        btnSkala.setOnClickListener {
+            idxSkala = (idxSkala + 1) % PILIHAN_SKALA.size
+            btnSkala.text = "Ukuran Widget: ${PILIHAN_SKALA[idxSkala]}%"
+            pref.edit().putInt("skala", PILIHAN_SKALA[idxSkala]).apply()
+            segarkanWidget(this)
+        }
+
         fun teksKoreksi() = "Koreksi Hijriah: ${if (koreksi > 0) "+$koreksi" else "$koreksi"} hari"
         val btnHijri = Button(this).apply { text = teksKoreksi() }
         btnHijri.setOnClickListener {
@@ -393,6 +402,7 @@ class MainActivity : Activity() {
             addView(buatKartu(
                 "TAMPILAN & MOTIVASI",
                 pilihBg,
+                btnSkala,
                 cbMalam,
                 cbRingkas,
                 cbTampilKutipan,
