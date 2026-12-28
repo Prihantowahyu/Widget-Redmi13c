@@ -26,6 +26,7 @@
     </receiver>
     <receiver android:name=".SunnahWidget" android:exported="false"/>
     <receiver android:name=".PengingatReceiver" android:exported="false"/>
+    <receiver android:name=".JadwalLiveReceiver" android:exported="false"/>
     <receiver android:name=".BootReceiver" android:exported="false">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED"/>

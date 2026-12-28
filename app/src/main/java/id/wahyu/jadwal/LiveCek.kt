@@ -136,9 +136,16 @@ private fun periksaSatuChannel(ch: ChannelLive): StatusChannelLive {
     return StatusChannelLive(ch.nama, canonical ?: ch.url, "🔴 LIVE", true, judulYoutube(html))
 }
 
+// Semua channel dicek serentak supaya satu koneksi lambat tidak menahan yang lain
+private fun periksaSemua(list: List<ChannelLive>): List<StatusChannelLive> {
+    val hasil = arrayOfNulls<StatusChannelLive>(list.size)
+    list.mapIndexed { i, ch -> thread { hasil[i] = periksaSatuChannel(ch) } }.forEach { it.join() }
+    return hasil.filterNotNull()
+}
+
 // Diagnostik lengkap untuk tombol "Tes Cek Live Sekarang" di MainActivity
 fun tesSemuaLiveYoutube(context: Context): List<StatusChannelLive> {
-    val semua = daftarChannelAktif(context).map { periksaSatuChannel(it) }
+    val semua = periksaSemua(daftarChannelAktif(context))
     val live = semua.filter { it.isLive }
     val pref = context.getSharedPreferences("w", 0)
     val teksBaru = live.joinToString("\n", transform = ::barisLive)
@@ -177,8 +184,9 @@ private fun notifLive(context: Context, nama: String, url: String, judul: String
 
 // Cek semua channel YouTube/TikTok; simpan hasil "Nama|URL" per baris di SharedPreferences("w").
 // Kirim notifikasi sekali saat channel baru berubah dari tidak live -> sedang live.
+@Synchronized
 fun cekSemuaLiveYoutube(context: Context): Boolean {
-    val hasil = daftarChannelAktif(context).map { periksaSatuChannel(it) }.filter { it.isLive }
+    val hasil = periksaSemua(daftarChannelAktif(context)).filter { it.isLive }
     val teksBaru = hasil.joinToString("\n", transform = ::barisLive)
     val pref = context.getSharedPreferences("w", 0)
     val teksLama = pref.getString("yt_live", "").orEmpty()
@@ -222,6 +230,7 @@ class LiveJob : JobService() {
         private const val JOB_ID = 2
 
         fun pasang(context: Context, paksaUlang: Boolean = false) {
+            JadwalLiveReceiver.jadwalkan(context)
             val pref = context.getSharedPreferences("w", 0)
             val s = context.getSystemService(JobScheduler::class.java)
             if (!pref.getBoolean("live_aktif", true)) {
@@ -240,6 +249,7 @@ class LiveJob : JobService() {
 
         fun batal(context: Context) {
             context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
+            JadwalLiveReceiver.batalkan(context)
         }
     }
 }
