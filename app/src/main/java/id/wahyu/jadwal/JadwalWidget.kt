@@ -290,14 +290,22 @@ class JadwalWidget : AppWidgetProvider() {
         }
         v.setTextViewText(
             R.id.jadwal,
-            Html.fromHtml("<font color='#7DD3FC'><b>$judulJadwal</b></font><br>$isi", Html.FROM_HTML_MODE_LEGACY)
+            Html.fromHtml(
+                if (tampilList.isEmpty()) "<small><font color='#7DD3FC'><b>$judulJadwal:</b></font> tidak ada</small>"
+                else "<font color='#7DD3FC'><b>$judulJadwal</b></font><br>$isi",
+                Html.FROM_HTML_MODE_LEGACY
+            )
         )
 
         val aktif = catatanAktif(pref.getString("note", AWAL).orEmpty(), today)
         val noteHtml = formatCatatanHtml(aktif, today)
         v.setTextViewText(
             R.id.catatan,
-            Html.fromHtml("<font color='#FCA5A5'><b>DEADLINE &amp; CATATAN</b></font><br>$noteHtml", Html.FROM_HTML_MODE_LEGACY)
+            Html.fromHtml(
+                if (aktif.isBlank()) "<small><font color='#FCA5A5'><b>DEADLINE &amp; CATATAN:</b></font> tidak ada</small>"
+                else "<font color='#FCA5A5'><b>DEADLINE &amp; CATATAN</b></font><br>$noteHtml",
+                Html.FROM_HTML_MODE_LEGACY
+            )
         )
         val bukaTugas = PendingIntent.getActivity(
             context, 50, Intent(context, SelesaiTugasActivity::class.java),
