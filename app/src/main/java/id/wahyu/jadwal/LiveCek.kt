@@ -42,8 +42,9 @@ fun bacaChannelLive(teks: String): List<ChannelLive> = teks.removePrefix("\uFEFF
         var url = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) rawUrl else "https://$rawUrl"
         val isTt = url.contains("tiktok.com", ignoreCase = true)
         val bersih = url.substringBefore("?").trimEnd('/')
-        if (bersih.contains("youtube.com/@", ignoreCase = true) && !bersih.endsWith("/live") && !bersih.endsWith("/streams")) {
-            url = "$bersih/live"
+        if (bersih.contains("youtube.com/@", ignoreCase = true)) {
+            val base = bersih.removeSuffix("/live").removeSuffix("/streams")
+            url = "$base/live"
         } else if (isTt && bersih.contains("tiktok.com/@", ignoreCase = true) && !bersih.endsWith("/live")) {
             url = "$bersih/live"
         }
@@ -58,20 +59,21 @@ fun daftarChannelAktif(context: Context): List<ChannelLive> {
     return bacaChannelLive(raw).ifEmpty { DAFTAR_CHANNEL_LIVE }
 }
 
-private fun ambilHtmlRingkas(alamat: String): String {
+private fun ambilHtmlRingkas(alamat: String): Pair<Int, String> {
     val c = URL(alamat).openConnection() as HttpURLConnection
     c.instanceFollowRedirects = true
-    c.connectTimeout = 8000
-    c.readTimeout = 8000
-    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36")
+    c.connectTimeout = 10000
+    c.readTimeout = 12000
+    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
     c.setRequestProperty("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
     return try {
-        if (c.responseCode !in 200..299) ""
-        else c.inputStream.bufferedReader().use { r ->
+        val code = c.responseCode
+        if (code !in 200..299) code to ""
+        else code to c.inputStream.bufferedReader().use { r ->
             val sb = StringBuilder()
             val buf = CharArray(8192)
             var total = 0
-            while (total < 1_000_000) {
+            while (total < 2_000_000) {
                 val n = r.read(buf)
                 if (n <= 0) break
                 sb.append(buf, 0, n)
@@ -84,21 +86,50 @@ private fun ambilHtmlRingkas(alamat: String): String {
     }
 }
 
-private fun cekSatuChannelLive(ch: ChannelLive): Pair<String, String>? {
-    val html = runCatching { ambilHtmlRingkas(ch.url) }.getOrDefault("")
-    if (html.isEmpty()) return null
+data class StatusChannelLive(val nama: String, val url: String, val status: String, val isLive: Boolean)
+
+private fun periksaSatuChannel(ch: ChannelLive): StatusChannelLive {
+    val (code, html) = runCatching { ambilHtmlRingkas(ch.url) }.getOrElse {
+        return StatusChannelLive(ch.nama, ch.url, "Gagal koneksi (${it.javaClass.simpleName})", false)
+    }
+    if (code !in 200..299 || html.isEmpty()) {
+        return StatusChannelLive(ch.nama, ch.url, "HTTP $code / kosong", false)
+    }
     if (ch.platform == "tt") {
-        // Cek status live TikTok dari data JSON halaman /live (status 2 = sedang live).
-        // Bila TikTok menampilkan halaman verifikasi/tanpa data room, kembalikan null dengan aman.
         val sedangLiveTt = html.contains("\"liveRoomInfo\"") &&
             Regex(""""status"\s*:\s*2\b""").containsMatchIn(html)
-        return if (sedangLiveTt) ch.nama to ch.url else null
+        if (sedangLiveTt) return StatusChannelLive(ch.nama, ch.url, "🔴 LIVE", true)
+        val adaVerif = html.contains("captcha", true) || !html.contains("\"liveRoomInfo\"")
+        return StatusChannelLive(ch.nama, ch.url, if (adaVerif) "Tidak bisa dibaca / dibatasi TikTok" else "Offline", false)
     }
-    val sedangLive = html.contains("\"isLiveNow\":true")
-    if (!sedangLive) return null
+    val sedangLive = Regex(""""isLiveNow"\s*:\s*true""").containsMatchIn(html)
+    if (!sedangLive) {
+        val jadwal = html.contains("\"isUpcoming\":true")
+        return StatusChannelLive(ch.nama, ch.url, if (jadwal) "Terjadwal (belum live)" else "Offline", false)
+    }
     val canonical = Regex("""<link rel="canonical" href="(https://www\.youtube\.com/watch\?v=[^"]+)"""")
         .find(html)?.groupValues?.getOrNull(1)
-    return ch.nama to (canonical ?: ch.url)
+    return StatusChannelLive(ch.nama, canonical ?: ch.url, "🔴 LIVE", true)
+}
+
+private fun cekSatuChannelLive(ch: ChannelLive): Pair<String, String>? {
+    val res = periksaSatuChannel(ch)
+    return if (res.isLive) res.nama to res.url else null
+}
+
+// Diagnostik lengkap untuk tombol "Tes Cek Live Sekarang" di MainActivity
+fun tesSemuaLiveYoutube(context: Context): List<StatusChannelLive> {
+    val semua = daftarChannelAktif(context).map { periksaSatuChannel(it) }
+    val live = semua.filter { it.isLive }
+    val pref = context.getSharedPreferences("w", 0)
+    val teksBaru = live.joinToString("\n") { "${it.nama}|${it.url}" }
+    pref.edit()
+        .putString("yt_live", teksBaru)
+        .putString("yt_live_notified", live.joinToString("\n") { it.nama })
+        .apply()
+    live.forEachIndexed { idx, s -> notifLive(context, s.nama, s.url, 900 + idx) }
+    segarkanWidget(context)
+    return semua
 }
 
 private fun notifLive(context: Context, nama: String, url: String, notifId: Int) {

@@ -132,10 +132,17 @@ class JadwalWidget : AppWidgetProvider() {
             "refresh_manual" -> {
                 segarkanWidget(context)
                 val appCtx = context.applicationContext
+                val pending = goAsync()
                 kotlin.concurrent.thread {
-                    val liveBerubah = runCatching { cekSemuaLiveYoutube(appCtx) }.getOrDefault(false)
-                    val blogBerubah = runCatching { cekPostinganBlog(appCtx) }.getOrDefault(false)
-                    if (liveBerubah || blogBerubah) segarkanWidget(appCtx)
+                    try {
+                        if (appCtx.getSharedPreferences("w", 0).getBoolean("live_aktif", true)) {
+                            runCatching { cekSemuaLiveYoutube(appCtx) }
+                        }
+                        runCatching { cekPostinganBlog(appCtx) }
+                        segarkanWidget(appCtx)
+                    } finally {
+                        pending.finish()
+                    }
                 }
             }
             "tasbih", "ulang" -> {

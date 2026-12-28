@@ -433,6 +433,10 @@ class MainActivity : Activity() {
                 Button(this@MainActivity).apply {
                     text = "Kelola Daftar Sosmed Live"
                     setOnClickListener { dialogKelolaLive() }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Tes Cek Live Sekarang"
+                    setOnClickListener { tesCekLiveSekarang(this) }
                 }
             ))
             addView(buatKartu(
@@ -611,6 +615,33 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Batal", null)
             .show()
+    }
+
+    private fun tesCekLiveSekarang(b: Button) {
+        b.isEnabled = false
+        Toast.makeText(this, "Mengecek status live semua channel...", Toast.LENGTH_SHORT).show()
+        val appCtx = applicationContext
+        val refAct = WeakReference(this)
+        val refBtn = WeakReference(b)
+        thread {
+            val hasil = runCatching { tesSemuaLiveYoutube(appCtx) }.getOrNull()
+            val act = refAct.get() ?: return@thread
+            if (act.isFinishing || act.isDestroyed) return@thread
+            act.runOnUiThread {
+                if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                refBtn.get()?.isEnabled = true
+                if (hasil == null) {
+                    Toast.makeText(act, "Gagal mengecek live", Toast.LENGTH_LONG).show()
+                } else {
+                    val ringkasan = hasil.joinToString("\n\n") { "• ${it.nama}\n  Status: ${it.status}" }
+                    AlertDialog.Builder(act)
+                        .setTitle("Hasil Cek Live (${hasil.count { it.isLive }}/${hasil.size} LIVE)")
+                        .setMessage(ringkasan)
+                        .setPositiveButton("Tutup", null)
+                        .show()
+                }
+            }
+        }
     }
 
     private fun dialogKelolaLive() {
