@@ -485,6 +485,7 @@ class JadwalWidget : AppWidgetProvider() {
         v.setTextViewTextSize(R.id.catatan, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
         v.setTextViewTextSize(R.id.puasa, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
         v.setTextViewTextSize(R.id.tasbih, unitSp, (if (ringkas) 19f else 22f) * faktor)
+        v.setTextViewTextSize(R.id.hadits, unitSp, (if (ringkas) 11.5f else 13f) * faktor)
 
         val blogJudul = pref.getString("blog_title", "").orEmpty().trim()
         val blogUrl = pref.getString("blog_url", "https://prihantowhy.blogspot.com").orEmpty().ifBlank { "https://prihantowhy.blogspot.com" }
