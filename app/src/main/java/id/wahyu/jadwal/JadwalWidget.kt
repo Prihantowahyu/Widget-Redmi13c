@@ -75,9 +75,12 @@ class JadwalWidget : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         context.getSystemService(AlarmManager::class.java).cancel(pendingUpdate(context, intArrayOf()))
-        PengingatReceiver.batalkan(context)
-        UnduhJob.batal(context)
-        LiveJob.batal(context)
+        // Pengingat tidak dibatalkan: notifikasi tetap jalan tanpa widget
+        val mini = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, MiniWidget::class.java))
+        if (mini.isEmpty()) {
+            UnduhJob.batal(context)
+            LiveJob.batal(context)
+        }
         val pref = context.getSharedPreferences("w", 0)
         if (pref.getBoolean("awake_on", false) && Settings.System.canWrite(context)) {
             val orig = pref.getInt("orig_screen_timeout", 60000)

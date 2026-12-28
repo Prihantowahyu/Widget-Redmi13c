@@ -114,11 +114,9 @@ fun pasangApkUpdate(context: Context) {
     context.startActivity(i)
 }
 
-fun versiTerpasang(context: Context): String {
-    val pref = context.getSharedPreferences("w", 0)
-    return pref.getString("versi_tag", null)
-        ?: runCatching { "v" + context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("v21.0")
-}
+// Selalu baca dari APK yang benar-benar terpasang
+fun versiTerpasang(context: Context): String =
+    runCatching { "v" + context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("v21.0")
 
 fun notifUpdateTersedia(context: Context, info: InfoUpdate) {
     val izin = Build.VERSION.SDK_INT < 33 ||

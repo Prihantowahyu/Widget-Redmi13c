@@ -30,6 +30,11 @@ class MiniWidget : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         context.getSystemService(AlarmManager::class.java).cancel(pendingUpdate(context, intArrayOf()))
+        val besar = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, JadwalWidget::class.java))
+        if (besar.isEmpty()) {
+            UnduhJob.batal(context)
+            LiveJob.batal(context)
+        }
         super.onDisabled(context)
     }
 
@@ -101,5 +106,8 @@ class MiniWidget : AppWidgetProvider() {
         else am.setAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
 
         ids.forEach { manager.updateAppWidget(it, v) }
+        runCatching { UnduhJob.pasang(context) }
+        runCatching { LiveJob.pasang(context) }
+        runCatching { PengingatReceiver.jadwalkan(context) }
     }
 }

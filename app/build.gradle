@@ -1,9 +1,21 @@
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+// Diisi GitHub Actions; build lokal memakai 0
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+// Keystore rahasia bila tersedia, kalau tidak pakai debug.keystore lama
+def kunci = System.getenv('KEYSTORE_FILE')
+
 android {
   namespace 'id.wahyu.jadwal'
   compileSdk 34
-  defaultConfig { applicationId 'id.wahyu.jadwal'; minSdk 28; targetSdk 34; versionCode 21; versionName '21.0' }
-  signingConfigs { debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+  defaultConfig { applicationId 'id.wahyu.jadwal'; minSdk 28; targetSdk 34; versionCode 21000 + run; versionName "21.$run" }
+  signingConfigs {
+    debug {
+      storeFile kunci ? file(kunci) : file('debug.keystore')
+      storePassword kunci ? System.getenv('KEYSTORE_PASSWORD') : 'android'
+      keyAlias kunci ? System.getenv('KEY_ALIAS') : 'androiddebugkey'
+      keyPassword kunci ? System.getenv('KEY_PASSWORD') : 'android'
+    }
+  }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   kotlinOptions { jvmTarget = '17' }
 }

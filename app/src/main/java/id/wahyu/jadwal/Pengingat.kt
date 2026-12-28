@@ -19,6 +19,8 @@ class PengingatReceiver : BroadcastReceiver() {
         val judul = intent.getStringExtra("judul").orEmpty()
         val pesan = intent.getStringExtra("pesan").orEmpty()
         val notifId = intent.getIntExtra("notif_id", 100)
+        val waktu = intent.getLongExtra("waktu", 0L)
+        if (waktu > 0L) context.getSharedPreferences("w", 0).edit().putLong("ingat_terakhir", waktu).apply()
         if (judul.isNotEmpty() && punyaIzinNotifikasi(context)) {
             val nm = context.getSystemService(NotificationManager::class.java)
             buatChannel(nm)
@@ -68,7 +70,8 @@ class PengingatReceiver : BroadcastReceiver() {
                 return
             }
 
-            val nowMillis = System.currentTimeMillis()
+            // Acara yang baru lewat tapi alarmnya belum sempat jalan tidak boleh tergeser
+            val batas = maxOf(pref.getLong("ingat_terakhir", 0L), System.currentTimeMillis() - 5 * 60000L)
             val zone = ZoneId.systemDefault()
             val today = LocalDate.now(zone)
             val calon = mutableListOf<Acara>()
@@ -98,7 +101,7 @@ class PengingatReceiver : BroadcastReceiver() {
                     // Indeks 0,2,3,4,5 = Subuh, Dzuhur, Ashar, Maghrib, Isya (skip Dhuha)
                     intArrayOf(0, 2, 3, 4, 5).forEach { i ->
                         val tAcara = keMillis(tgl, waktu[i] - 10)
-                        if (tAcara > nowMillis + 5000) {
+                        if (tAcara > batas) {
                             val jamStr = "%02d.%02d".format(waktu[i] / 60, waktu[i] % 60)
                             calon.add(
                                 Acara(tAcara, 200 + i, "10 menit menuju ${namaSholat[i]}", "Waktu ${namaSholat[i]} (${kota.nama}) pukul $jamStr")
@@ -113,7 +116,7 @@ class PengingatReceiver : BroadcastReceiver() {
                         val mMulai = menitJam(k.mulai)
                         if (mMulai >= 0) {
                             val tAcara = keMillis(tgl, mMulai - 15)
-                            if (tAcara > nowMillis + 5000) {
+                            if (tAcara > batas) {
                                 calon.add(
                                     Acara(tAcara, 300 + idx, "15 menit lagi: ${k.nama}", "Mulai pukul ${k.mulai} - ${k.selesai}")
                                 )
@@ -129,7 +132,7 @@ class PengingatReceiver : BroadcastReceiver() {
                         .filter { it.isNotEmpty() && tanggalBarisPublik(it, today) == besok }
                     if (tugasBesok.isNotEmpty()) {
                         val tAcara = keMillis(tgl, 7 * 60)
-                        if (tAcara > nowMillis + 5000) {
+                        if (tAcara > batas) {
                             calon.add(
                                 Acara(tAcara, 400, "Pengingat Deadline Besok", tugasBesok.joinToString("\n"))
                             )
@@ -138,18 +141,22 @@ class PengingatReceiver : BroadcastReceiver() {
                 }
             }
 
-            val berikut = calon.minByOrNull { it.waktuMillis } ?: return
+            // Semua acara di waktu yang sama digabung dalam satu alarm
+            val waktuBerikut = calon.minOfOrNull { it.waktuMillis } ?: return
+            val serentak = calon.filter { it.waktuMillis == waktuBerikut }
+            val satu = serentak.singleOrNull()
             val i = Intent(context, PengingatReceiver::class.java)
-                .putExtra("judul", berikut.judul)
-                .putExtra("pesan", berikut.pesan)
-                .putExtra("notif_id", berikut.notifId)
+                .putExtra("judul", satu?.judul ?: "${serentak.size} pengingat")
+                .putExtra("pesan", satu?.pesan ?: serentak.joinToString("\n") { "${it.judul}: ${it.pesan}" })
+                .putExtra("notif_id", serentak.first().notifId)
+                .putExtra("waktu", waktuBerikut)
             val pi = PendingIntent.getBroadcast(
                 context, REQ_CODE, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val am = context.getSystemService(AlarmManager::class.java)
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, berikut.waktuMillis, pi)
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, berikut.waktuMillis, pi)
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, waktuBerikut, pi)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, waktuBerikut, pi)
         }
 
         fun batalkan(context: Context) {

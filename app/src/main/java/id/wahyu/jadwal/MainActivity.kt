@@ -16,6 +16,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.location.Geocoder
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -34,6 +35,7 @@ import java.io.File
 import java.lang.ref.WeakReference
 import java.time.LocalDate
 import java.util.Calendar
+import java.util.Locale
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
@@ -774,6 +776,56 @@ class MainActivity : Activity() {
         }
     }
 
+    // Koordinat wajib ikut kota baru; kalau tidak ditemukan, kota lama tetap dipakai
+    private fun ambilKoordinatKota(idKota: String, namaKota: String, refBtn: WeakReference<Button>) {
+        Toast.makeText(this, "Mencari koordinat $namaKota...", Toast.LENGTH_SHORT).show()
+        val geocoder = Geocoder(applicationContext, Locale("id", "ID"))
+        val alamat = namaKota.replace("KAB. ", "Kabupaten ").replace("KOTA ", "Kota ") + ", Indonesia"
+        val refAct = WeakReference(this)
+        thread {
+            val lokasi = runCatching {
+                @Suppress("DEPRECATION")
+                geocoder.getFromLocationName(alamat, 1)?.firstOrNull { it.hasLatitude() && it.hasLongitude() && it.countryCode == "ID" }
+            }.getOrNull()
+            val act = refAct.get() ?: return@thread
+            act.runOnUiThread {
+                if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                if (lokasi == null) {
+                    Toast.makeText(act, "Koordinat tidak ditemukan, kota tidak diubah. Cek internet lalu coba lagi.", Toast.LENGTH_LONG).show()
+                } else {
+                    act.pilihZonaWaktu(idKota, namaKota, lokasi.latitude, lokasi.longitude, refBtn)
+                }
+            }
+        }
+    }
+
+    private fun pilihZonaWaktu(idKota: String, namaKota: String, lat: Double, lon: Double, refBtn: WeakReference<Button>) {
+        val zona = arrayOf("WIB (UTC+7)", "WITA (UTC+8)", "WIT (UTC+9)")
+        // Tebakan awal dari bujur; pengguna tetap bisa mengganti (batas zona mengikuti provinsi)
+        var pilihan = if (lon < 114.5) 0 else if (lon < 127.0) 1 else 2
+        AlertDialog.Builder(this)
+            .setTitle("Zona waktu $namaKota")
+            .setSingleChoiceItems(zona, pilihan) { _, i -> pilihan = i }
+            .setPositiveButton("Simpan") { _, _ ->
+                kotaDipilih = KotaSholat(namaKota, lat, lon, 7.0 + pilihan)
+                getSharedPreferences("w", 0).edit()
+                    .putString("kota_nama", namaKota)
+                    .putString("kota_lat", lat.toString())
+                    .putString("kota_lon", lon.toString())
+                    .putString("kota_tz", (7.0 + pilihan).toString())
+                    .putString("kota_id", idKota)
+                    .putString("kota_id_untuk", namaKota)
+                    .remove("online")
+                    .apply()
+                refBtn.get()?.text = "Kota Sholat: $namaKota"
+                segarkanWidget(this)
+                PengingatReceiver.jadwalkan(this)
+                Toast.makeText(this, "Kota dipilih: $namaKota. Tekan Unduh untuk jadwal Kemenag.", Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
     private fun dialogCariKota(btnKota: Button) {
         val input = EditText(this).apply { hint = "Ketik nama kota/kab (mis: Jember)" }
         AlertDialog.Builder(this)
@@ -804,15 +856,7 @@ class MainActivity : Activity() {
                                 .setTitle("Pilih hasil pencarian")
                                 .setItems(labels) { _, i ->
                                     val (idKota, namaKota) = hasil[i]
-                                    act.kotaDipilih = KotaSholat(namaKota, act.kotaDipilih.lat, act.kotaDipilih.lon, act.kotaDipilih.tz)
-                                    act.getSharedPreferences("w", 0).edit()
-                                        .putString("kota_nama", namaKota)
-                                        .putString("kota_id", idKota)
-                                        .putString("kota_id_untuk", namaKota)
-                                        .remove("online")
-                                        .apply()
-                                    refBtn.get()?.text = "Kota Sholat: $namaKota"
-                                    Toast.makeText(act, "Kota dipilih: $namaKota. Tekan Unduh untuk jadwal Kemenag.", Toast.LENGTH_LONG).show()
+                                    act.ambilKoordinatKota(idKota, namaKota, refBtn)
                                 }
                                 .setNegativeButton("Batal", null)
                                 .show()
