@@ -668,39 +668,82 @@ class MainActivity : Activity() {
         }
     }
 
+    // Daftar channel: ketuk satu baris untuk edit/hapus, perubahan langsung tersimpan
     private fun dialogKelolaLive() {
-        val pref = getSharedPreferences("w", 0)
-        val teksAwal = formatChannelLive(daftarChannelAktif(this))
-        val input = EditText(this).apply {
-            hint = "Format per baris: Nama|https://www.youtube.com/@handle/live"
-            setText(teksAwal)
-            minLines = 7
-        }
+        val list = daftarChannelAktif(this)
+        val label = list.map { "${it.nama}\n${it.url.removePrefix("https://")}" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Daftar Sosmed Cek Live (YT/TikTok)")
-            .setView(input)
-            .setPositiveButton("Simpan") { _, _ ->
-                val list = bacaChannelLive(input.text.toString())
-                if (list.isEmpty()) {
-                    Toast.makeText(this, "Daftar kosong, memakai daftar default", Toast.LENGTH_SHORT).show()
-                    pref.edit().remove("live_channels").remove("yt_live").remove("yt_live_notified").apply()
-                } else {
-                    pref.edit()
-                        .putString("live_channels", formatChannelLive(list))
-                        .remove("yt_live")
-                        .remove("yt_live_notified")
-                        .apply()
-                    Toast.makeText(this, "${list.size} channel live disimpan", Toast.LENGTH_SHORT).show()
-                }
-                segarkanWidget(this)
-            }
+            .setTitle("Daftar Sosmed (ketuk untuk edit)")
+            .setItems(label) { _, i -> dialogFormLive(i) }
+            .setPositiveButton("+ Tambah") { _, _ -> dialogFormLive(-1) }
             .setNeutralButton("Reset Default") { _, _ ->
-                pref.edit().remove("live_channels").remove("yt_live").remove("yt_live_notified").apply()
-                segarkanWidget(this)
-                Toast.makeText(this, "Daftar channel dikembalikan ke default", Toast.LENGTH_SHORT).show()
+                AlertDialog.Builder(this)
+                    .setMessage("Kembalikan daftar channel ke default? Perubahan Anda akan hilang.")
+                    .setPositiveButton("Reset") { _, _ -> simpanChannelLive(emptyList()); dialogKelolaLive() }
+                    .setNegativeButton("Batal") { _, _ -> dialogKelolaLive() }
+                    .show()
             }
-            .setNegativeButton("Batal", null)
+            .setNegativeButton("Tutup", null)
             .show()
+    }
+
+    // index -1 = tambah baru
+    private fun dialogFormLive(index: Int) {
+        val list = daftarChannelAktif(this).toMutableList()
+        val lama = list.getOrNull(index)
+        val etNama = EditText(this).apply {
+            hint = "Nama channel"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            setText(lama?.nama.orEmpty())
+        }
+        val etUrl = EditText(this).apply {
+            hint = "Link YouTube/TikTok atau @handle YouTube"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setText(lama?.url.orEmpty())
+        }
+        val isiForm = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 0)
+            addView(etNama)
+            addView(etUrl)
+        }
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (lama == null) "Tambah Channel" else "Edit Channel")
+            .setView(ScrollView(this).apply { addView(isiForm) })
+            .setPositiveButton("Simpan", null)
+            .setNegativeButton("Batal") { _, _ -> dialogKelolaLive() }
+        if (lama != null) {
+            builder.setNeutralButton("Hapus") { _, _ ->
+                list.removeAt(index)
+                simpanChannelLive(list)
+                dialogKelolaLive()
+            }
+        }
+        val dialog = builder.show()
+        // Dipasang setelah show() agar dialog tetap terbuka bila isian belum benar
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            var url = etUrl.text.toString().trim()
+            if (url.startsWith("@")) url = "https://www.youtube.com/$url"
+            val nama = etNama.text.toString().replace("|", " ").trim().trimStart('#').trim()
+            val baru = if (url.contains(".") && !url.contains(" ")) bacaChannelLive("$nama|$url").firstOrNull() else null
+            if (baru == null) {
+                etUrl.error = "Isi link atau @handle yang benar"
+                return@setOnClickListener
+            }
+            if (lama == null) list.add(baru) else list[index] = baru
+            simpanChannelLive(list)
+            dialog.dismiss()
+            dialogKelolaLive()
+        }
+    }
+
+    // Daftar kosong = kembali ke default
+    private fun simpanChannelLive(list: List<ChannelLive>) {
+        val e = getSharedPreferences("w", 0).edit()
+        if (list.isEmpty()) e.remove("live_channels") else e.putString("live_channels", formatChannelLive(list))
+        e.remove("yt_live").remove("yt_live_notified").apply()
+        segarkanWidget(this)
+        Toast.makeText(this, "Daftar channel disimpan", Toast.LENGTH_SHORT).show()
     }
 
     private fun dialogEditPengajian() {
