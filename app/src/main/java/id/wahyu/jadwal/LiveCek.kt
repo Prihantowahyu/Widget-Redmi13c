@@ -20,7 +20,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-data class ChannelLive(val nama: String, val handle: String, val url: String, val platform: String = "yt")
+data class ChannelLive(val nama: String, val handle: String, val url: String, val platform: String = "yt") {
+    val masjid get() = nama.contains("masjid", true) || handle.contains("masjid", true)
+}
 
 val DAFTAR_CHANNEL_LIVE = listOf(
     ChannelLive("Masjid Besar Gondanglegi", "@masjidbesargondanglegi6031", "https://www.youtube.com/@masjidbesargondanglegi6031/streams", "yt"),
@@ -88,7 +90,7 @@ private fun ambilHtmlRingkas(alamat: String): Pair<Int, String> {
     }
 }
 
-data class StatusChannelLive(val nama: String, val url: String, val status: String, val isLive: Boolean, val judul: String = "")
+data class StatusChannelLive(val nama: String, val url: String, val status: String, val isLive: Boolean, val judul: String = "", val gagal: Boolean = false)
 
 // Judul disimpan satu baris tanpa "|" karena "|" dipakai sebagai pemisah simpanan
 private fun rapikanJudul(mentah: String): String =
@@ -114,10 +116,10 @@ private fun periksaSatuChannel(ch: ChannelLive): StatusChannelLive {
             // Deteksi live YouTube hanya akurat di halaman /live; link yang disimpan tetap /streams
             if (ch.platform == "yt" && ch.url.substringBefore("?").endsWith("/streams")) ch.url.substringBefore("?").removeSuffix("/streams") + "/live" else ch.url
         ) }.getOrElse {
-        return StatusChannelLive(ch.nama, ch.url, "Gagal koneksi (${it.javaClass.simpleName})", false)
+        return StatusChannelLive(ch.nama, ch.url, "Gagal koneksi (${it.javaClass.simpleName})", false, gagal = true)
     }
     if (code !in 200..299 || html.isEmpty()) {
-        return StatusChannelLive(ch.nama, ch.url, "HTTP $code / kosong", false)
+        return StatusChannelLive(ch.nama, ch.url, "HTTP $code / kosong", false, gagal = true)
     }
     if (ch.platform == "tt") {
         val sedangLiveTt = html.contains("\"liveRoomInfo\"") &&
@@ -182,30 +184,36 @@ private fun notifLive(context: Context, nama: String, url: String, judul: String
     nm.notify(notifId, notif)
 }
 
-// Cek semua channel YouTube/TikTok; simpan hasil "Nama|URL" per baris di SharedPreferences("w").
+// Cek channel yang lolos saringan `perlu`; simpan hasil "Nama|URL|Judul" per baris di SharedPreferences("w").
+// Channel yang tidak dicek atau gagal dicek mempertahankan status terakhirnya.
 // Kirim notifikasi sekali saat channel baru berubah dari tidak live -> sedang live.
 @Synchronized
-fun cekSemuaLiveYoutube(context: Context): Boolean {
-    val hasil = periksaSemua(daftarChannelAktif(context)).filter { it.isLive }
-    val teksBaru = hasil.joinToString("\n", transform = ::barisLive)
+fun cekSemuaLiveYoutube(context: Context, perlu: (ChannelLive, Boolean) -> Boolean = { _, _ -> true }): Boolean {
     val pref = context.getSharedPreferences("w", 0)
     val teksLama = pref.getString("yt_live", "").orEmpty()
+    val lama = teksLama.lines().filter { it.isNotBlank() }.associateBy { it.substringBefore("|") }
     val sudahNotif = pref.getString("yt_live_notified", "").orEmpty()
         .lines().filter { it.isNotBlank() }.toSet()
 
-    val namaAktif = hasil.map { it.nama }.toSet()
-    hasil.forEachIndexed { idx, s ->
-        if (s.nama !in sudahNotif) {
-            notifLive(context, s.nama, s.url, s.judul, 900 + idx)
+    val daftar = daftarChannelAktif(context)
+    val hasil = periksaSemua(daftar.filter { perlu(it, it.nama in lama) }).associateBy { it.nama }
+
+    val baris = mutableListOf<String>()
+    daftar.forEachIndexed { i, ch ->
+        val s = hasil[ch.nama]
+        if (s == null || s.gagal) {
+            lama[ch.nama]?.let { baris.add(it) }
+        } else if (s.isLive) {
+            baris.add(barisLive(s))
+            if (s.nama !in sudahNotif) notifLive(context, s.nama, s.url, s.judul, 900 + i)
         }
     }
-    pref.edit().putString("yt_live_notified", namaAktif.joinToString("\n")).apply()
-
-    if (teksBaru != teksLama) {
-        pref.edit().putString("yt_live", teksBaru).apply()
-        return true
-    }
-    return false
+    val teksBaru = baris.joinToString("\n")
+    pref.edit()
+        .putString("yt_live", teksBaru)
+        .putString("yt_live_notified", baris.joinToString("\n") { it.substringBefore("|") })
+        .apply()
+    return teksBaru != teksLama
 }
 
 // Berjalan berkala saat ada internet saja (hemat baterai & tanpa polling saat offline)
@@ -217,7 +225,14 @@ class LiveJob : JobService() {
             return false
         }
         thread {
-            val berubah = runCatching { cekSemuaLiveYoutube(this) }.getOrDefault(false)
+            val dariSholat = params.jobId == JOB_LIVE_SHOLAT
+            val berubah = runCatching {
+                cekSemuaLiveYoutube(this) { ch, sedangLive ->
+                    // Alarm sholat: channel masjid saja. Berkala: channel lain, plus masjid
+                    // yang masih tercatat live supaya tanda LIVE hilang setelah siaran selesai.
+                    if (dariSholat) ch.masjid else !ch.masjid || sedangLive
+                }
+            }.getOrDefault(false)
             if (berubah) segarkanWidget(this)
             jobFinished(params, false)
         }

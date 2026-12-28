@@ -11,15 +11,15 @@ import android.content.Intent
 import android.os.Build
 import java.util.Calendar
 
-// Cek live tambahan di sekitar waktu sholat. Cek berkala (LiveJob) tetap jalan di luar jam ini.
+// Channel masjid hanya dicek di sekitar waktu sholat (sebelum, saat, dan sesudahnya).
 // Angka = menit relatif terhadap waktu sholat. Jarak dibuat >= 10 menit karena saat HP
 // tidur (Doze) Android membatasi alarm kira-kira 1x per 9 menit.
-private val TITIK_CEK = intArrayOf(-10, 0, 10, 20, 30, 40, 50, 60, 75, 90)
+private val TITIK_CEK = intArrayOf(-10, 0, 10, 25, 40, 60)
 // Subuh, Dzuhur, Ashar, Maghrib, Isya (Dhuha dilewati)
 private val SHOLAT_DICEK = intArrayOf(0, 2, 3, 4, 5)
 
 private const val REQ_LIVE = 778
-private const val JOB_LIVE_SHOLAT = 3
+const val JOB_LIVE_SHOLAT = 3
 
 class JadwalLiveReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -47,7 +47,7 @@ class JadwalLiveReceiver : BroadcastReceiver() {
 
         fun jadwalkan(context: Context) {
             val pref = context.getSharedPreferences("w", 0)
-            if (!pref.getBoolean("live_aktif", true)) {
+            if (!pref.getBoolean("live_aktif", true) || daftarChannelAktif(context).none { it.masjid }) {
                 batalkan(context)
                 return
             }
