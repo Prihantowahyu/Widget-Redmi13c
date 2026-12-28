@@ -21,11 +21,11 @@ import kotlin.concurrent.thread
 data class ChannelLive(val nama: String, val handle: String, val url: String, val platform: String = "yt")
 
 val DAFTAR_CHANNEL_LIVE = listOf(
-    ChannelLive("Masjid Besar Gondanglegi", "@masjidbesargondanglegi6031", "https://www.youtube.com/@masjidbesargondanglegi6031/live", "yt"),
-    ChannelLive("Muhammad Ali Rahbini", "@muhammadalirahbiniofficial", "https://www.youtube.com/@muhammadalirahbiniofficial/live", "yt"),
-    ChannelLive("Rihabuna", "@rihabuna2586", "https://www.youtube.com/@rihabuna2586/live", "yt"),
-    ChannelLive("Prihantowhy", "@prihantowhy", "https://www.youtube.com/@prihantowhy/live", "yt"),
-    ChannelLive("MAJ Malang", "@majmalang", "https://www.youtube.com/@majmalang/live", "yt"),
+    ChannelLive("Masjid Besar Gondanglegi", "@masjidbesargondanglegi6031", "https://www.youtube.com/@masjidbesargondanglegi6031/streams", "yt"),
+    ChannelLive("Muhammad Ali Rahbini", "@muhammadalirahbiniofficial", "https://www.youtube.com/@muhammadalirahbiniofficial/streams", "yt"),
+    ChannelLive("Rihabuna", "@rihabuna2586", "https://www.youtube.com/@rihabuna2586/streams", "yt"),
+    ChannelLive("Prihantowhy", "@prihantowhy", "https://www.youtube.com/@prihantowhy/streams", "yt"),
+    ChannelLive("MAJ Malang", "@majmalang", "https://www.youtube.com/@majmalang/streams", "yt"),
     ChannelLive("Ust. Halimah (TikTok)", "@ustadzahhalimahfans.id", "https://www.tiktok.com/@ustadzahhalimahfans.id/live", "tt")
 )
 
@@ -42,9 +42,9 @@ fun bacaChannelLive(teks: String): List<ChannelLive> = teks.removePrefix("\uFEFF
         var url = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) rawUrl else "https://$rawUrl"
         val isTt = url.contains("tiktok.com", ignoreCase = true)
         val bersih = url.substringBefore("?").trimEnd('/')
-        if (bersih.contains("youtube.com/@", ignoreCase = true)) {
-            val base = bersih.removeSuffix("/live").removeSuffix("/streams")
-            url = "$base/live"
+        if (Regex("""youtube\.com/@[^/]+$""", RegexOption.IGNORE_CASE).containsMatchIn(bersih)) {
+            // /streams hanya ditambahkan bila belum ada akhiran; /live, /streams, dll. dibiarkan
+            url = "$bersih/streams"
         } else if (isTt && bersih.contains("tiktok.com/@", ignoreCase = true) && !bersih.endsWith("/live")) {
             url = "$bersih/live"
         }
@@ -89,7 +89,10 @@ private fun ambilHtmlRingkas(alamat: String): Pair<Int, String> {
 data class StatusChannelLive(val nama: String, val url: String, val status: String, val isLive: Boolean)
 
 private fun periksaSatuChannel(ch: ChannelLive): StatusChannelLive {
-    val (code, html) = runCatching { ambilHtmlRingkas(ch.url) }.getOrElse {
+    val (code, html) = runCatching { ambilHtmlRingkas(
+            // Deteksi live YouTube hanya akurat di halaman /live; link yang disimpan tetap /streams
+            if (ch.platform == "yt" && ch.url.substringBefore("?").endsWith("/streams")) ch.url.substringBefore("?").removeSuffix("/streams") + "/live" else ch.url
+        ) }.getOrElse {
         return StatusChannelLive(ch.nama, ch.url, "Gagal koneksi (${it.javaClass.simpleName})", false)
     }
     if (code !in 200..299 || html.isEmpty()) {
