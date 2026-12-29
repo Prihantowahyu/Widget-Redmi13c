@@ -36,6 +36,7 @@
     <activity android:name=".SalinActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <activity android:name=".SelesaiTugasActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <activity android:name=".KonfirmasiTasbihActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+    <activity android:name=".QrActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <activity android:name=".JalalahActivity" android:exported="false"/>
     <activity android:name=".DoaActivity" android:exported="false"/>
     <activity android:name=".IlmuActivity" android:exported="false"/>

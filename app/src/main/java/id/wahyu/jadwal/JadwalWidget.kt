@@ -101,10 +101,6 @@ class JadwalWidget : AppWidgetProvider() {
                 data.edit().putBoolean("key_tampil", !data.getBoolean("key_tampil", false)).apply()
                 segarkanWidget(context)
             }
-            "toggle_telp" -> {
-                data.edit().putBoolean("telp_tampil", !data.getBoolean("telp_tampil", false)).apply()
-                segarkanWidget(context)
-            }
             "toggle_awake" -> {
                 if (!Settings.System.canWrite(context)) {
                     Toast.makeText(context, "Izinkan 'Ubah setelan sistem' untuk Layar Nyala Terus", Toast.LENGTH_LONG).show()
@@ -407,15 +403,13 @@ class JadwalWidget : AppWidgetProvider() {
 
         val tampil = pref.getBoolean("tampil", true)
         val keyTampil = pref.getBoolean("key_tampil", false)
-        val telpTampil = pref.getBoolean("telp_tampil", false)
         val awakeOn = pref.getBoolean("awake_on", false)
         v.setImageViewResource(R.id.btn_awake, if (awakeOn) R.drawable.ic_screen_on else R.drawable.ic_screen_off)
         v.setInt(R.id.btn_awake, "setBackgroundResource", if (awakeOn) R.drawable.gold else R.drawable.blue)
         v.setTextViewText(R.id.profil, "PROFIL AKADEMIK  [ ${if (tampil) "SEMBUNYIKAN" else "TAMPILKAN"} ]")
         v.setViewVisibility(R.id.kotak, if (tampil) View.VISIBLE else View.GONE)
-        v.setViewVisibility(R.id.k3, if (tampil && telpTampil) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.k3, View.GONE)
         v.setViewVisibility(R.id.btn_telp, if (tampil) View.VISIBLE else View.GONE)
-        v.setInt(R.id.btn_telp, "setBackgroundResource", if (telpTampil) R.drawable.gold else R.drawable.blue)
         v.setViewVisibility(R.id.btn_key, if (tampil) View.VISIBLE else View.GONE)
         v.setImageViewResource(R.id.icon_key, if (keyTampil) R.drawable.ic_eye_off else R.drawable.ic_eye)
         v.setTextViewText(R.id.text_key, if (keyTampil) "TUTUP" else "KEY")
@@ -426,7 +420,10 @@ class JadwalWidget : AppWidgetProvider() {
         v.setOnClickPendingIntent(R.id.profil, aksi(1, Intent(context, JadwalWidget::class.java).setAction("profil")))
         v.setOnClickPendingIntent(R.id.btn_awake, aksi(43, Intent(context, JadwalWidget::class.java).setAction("toggle_awake")))
         v.setOnClickPendingIntent(R.id.btn_refresh, aksi(42, Intent(context, JadwalWidget::class.java).setAction("refresh_manual")))
-        v.setOnClickPendingIntent(R.id.btn_telp, aksi(13, Intent(context, JadwalWidget::class.java).setAction("toggle_telp")))
+        v.setOnClickPendingIntent(
+            R.id.btn_telp,
+            PendingIntent.getActivity(context, 13, Intent(context, QrActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        )
         v.setOnClickPendingIntent(R.id.btn_key, aksi(12, Intent(context, JadwalWidget::class.java).setAction("toggle_key")))
         // Tombol portal kampus, ikut tampil/sembunyi bersama profil akademik
         v.setViewVisibility(R.id.portal, if (tampil) View.VISIBLE else View.GONE)
