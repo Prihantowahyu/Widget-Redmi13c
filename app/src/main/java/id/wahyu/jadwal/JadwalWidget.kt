@@ -68,7 +68,7 @@ class JadwalWidget : AppWidgetProvider() {
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
             val aktifIni = i == aktifTab
             v.setViewVisibility(halaman[i], if (aktifIni) View.VISIBLE else View.GONE)
-            v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
+            v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFFE2E8F0.toInt())
             v.setInt(id, "setBackgroundResource", if (aktifIni) R.drawable.tab_on else 0)
         }
     }
@@ -149,6 +149,8 @@ class JadwalWidget : AppWidgetProvider() {
                 // Hanya ganti halaman, tanpa menghitung ulang seluruh widget, supaya ketukan terasa cepat
                 val v = RemoteViews(context.packageName, layoutWidget(data))
                 tampilkanTab(v, tab)
+                // Kartu Motivasi hanya di tab Sunnah dan Puasa agar tab Utama tidak terpotong
+                v.setViewVisibility(R.id.box_hadits, if (tab != 0 && data.getBoolean("kutipan_tampil", true)) View.VISIBLE else View.GONE)
                 val m = AppWidgetManager.getInstance(context)
                 m.partiallyUpdateAppWidget(m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)), v)
             }
@@ -374,7 +376,7 @@ class JadwalWidget : AppWidgetProvider() {
         val ramPct = if (mem.totalMem > 0) (100 - mem.availMem * 100 / mem.totalMem).toInt().coerceIn(0, 100) else 0
         val diskPct = if (disk.totalBytes > 0) (100 - disk.availableBytes * 100 / disk.totalBytes).toInt().coerceIn(0, 100) else 0
         val nilai = intArrayOf(bat, ramPct, diskPct)
-        val lab = arrayOf("BAT", "RAM", "MEM")
+        val lab = arrayOf("BAT", "RAM", "SIMPAN")
         val tid = intArrayOf(R.id.t0, R.id.t1, R.id.t2)
         val bid = intArrayOf(R.id.b0, R.id.b1, R.id.b2)
         val mid = intArrayOf(R.id.m0, R.id.m1, R.id.m2)
@@ -498,7 +500,7 @@ class JadwalWidget : AppWidgetProvider() {
         v.setTextViewTextSize(R.id.catatan, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
         v.setTextViewTextSize(R.id.puasa, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
         v.setTextViewTextSize(R.id.tasbih, unitSp, (if (ringkas) 19f else 22f) * faktor)
-        v.setTextViewTextSize(R.id.hadits, unitSp, (if (ringkas) 11.5f else 13f) * faktor)
+        v.setTextViewTextSize(R.id.hadits, unitSp, (if (ringkas) 13f else 14.5f) * faktor)
 
         val blogJudul = pref.getString("blog_title", "").orEmpty().trim()
         val blogUrl = pref.getString("blog_url", "https://prihantowhy.blogspot.com").orEmpty().ifBlank { "https://prihantowhy.blogspot.com" }
@@ -515,6 +517,7 @@ class JadwalWidget : AppWidgetProvider() {
 
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
         tampilkanTab(v, aktifTab)
+        v.setViewVisibility(R.id.box_hadits, if (aktifTab != 0 && tampilKutipan) View.VISIBLE else View.GONE)
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
             val tabIntent = Intent(context, JadwalWidget::class.java)
                 .setAction("tab$i")
