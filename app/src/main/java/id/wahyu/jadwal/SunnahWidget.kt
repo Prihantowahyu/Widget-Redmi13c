@@ -144,7 +144,10 @@ class SunnahWidget : AppWidgetProvider() {
         val bagian = list[n].split("|")
         val labelAuto = if (intervalMnt > 0) " • tiap ${if (intervalMnt >= 60) "${intervalMnt / 60}j" else "${intervalMnt}m"}" else ""
         val teks = if (bagian.size >= 4) "${bagian[0]}  |  ${bagian[1]}\n\"${bagian[2].trim().trim('"')}\"\n${bagian[3]}" else list[n]
-        v.setTextViewText(R.id.hadits, "$teks\n(${n + 1}/${list.size}$labelAuto)")
+        val islami = d.getBoolean("tema_islami", false)
+        val arab = if (islami && bagian.getOrNull(1)?.replace(" ", "") == "QS.Thaha:114") "وَقُلْ رَبِّ زِدْنِي عِلْمًا\n" else ""
+        v.setInt(R.id.hadits, "setMaxLines", if (arab.isEmpty()) 4 else 6)
+        v.setTextViewText(R.id.hadits, "$arab$teks\n(${n + 1}/${list.size}$labelAuto)")
         klik(R.id.prev, 10, "prev")
         klik(R.id.next, 11, "next")
 

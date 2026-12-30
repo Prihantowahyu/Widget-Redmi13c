@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     private lateinit var cbMalam: CheckBox
     private lateinit var cbTampilKutipan: CheckBox
     private lateinit var cbRingkas: CheckBox
+    private lateinit var cbIslami: CheckBox
     private lateinit var cbLiveAktif: CheckBox
     private var liveInterval = 15
     private var noteAwal = ""
@@ -247,6 +248,14 @@ class MainActivity : Activity() {
                 segarkanWidget(this@MainActivity)
             }
         })
+        cbIslami = gayaCb(CheckBox(this).apply {
+            text = "Tema Islami (hijau & emas)"
+            isChecked = pref.getBoolean("tema_islami", false)
+            setOnCheckedChangeListener { _, checked ->
+                pref.edit().putBoolean("tema_islami", checked).apply()
+                segarkanWidget(this@MainActivity)
+            }
+        })
         cbRingkas = gayaCb(CheckBox(this).apply {
             text = "Mode Ringkas (font widget lebih kecil & lega)"
             isChecked = pref.getBoolean("mode_ringkas", false)
@@ -419,6 +428,7 @@ class MainActivity : Activity() {
                 pilihBg,
                 btnSkala,
                 cbMalam,
+                cbIslami,
                 cbRingkas,
                 cbTampilKutipan,
                 btnInterval,

@@ -223,7 +223,8 @@ class JadwalWidget : AppWidgetProvider() {
         )
         val sapa = when (menit / 60) { in 4..10 -> "pagi"; in 11..14 -> "siang"; in 15..17 -> "sore"; else -> "malam" }
         val namaSapa = pref.getString("sapa_nama", "").orEmpty().trim()
-        val salam = if (namaSapa.isNotEmpty()) "Selamat $sapa, $namaSapa" else "Selamat $sapa"
+        val islami = pref.getBoolean("tema_islami", false)
+        val salam = if (islami) listOf("Assalamu'alaikum", namaSapa).filter { it.isNotEmpty() }.joinToString(", ") else if (namaSapa.isNotEmpty()) "Selamat $sapa, $namaSapa" else "Selamat $sapa"
         v.setTextViewText(R.id.salam, "$salam\n${teksLamaPakai(context)}")
 
         val kota = kotaAktif(pref)
@@ -353,7 +354,7 @@ class JadwalWidget : AppWidgetProvider() {
         val latar = intArrayOf(R.drawable.bg0, R.drawable.bg1, R.drawable.bg2)
         val malamOtomatis = pref.getBoolean("mode_malam", false) && (menit >= 21 * 60 || menit < 4 * 60 + 30)
         val bgIdx = if (malamOtomatis) 2 else pref.getInt("bg", 1).coerceIn(0, 2)
-        v.setInt(R.id.root, "setBackgroundResource", latar[bgIdx])
+        v.setInt(R.id.root, "setBackgroundResource", if (pref.getBoolean("tema_islami", false)) intArrayOf(R.drawable.bg_islami0, R.drawable.bg_islami1, R.drawable.bg_islami2)[bgIdx] else latar[bgIdx])
 
         val puasaHariIni = labelPuasaSunnah(today, koreksi)
         val puasaText = if (puasaHariIni != null) {
