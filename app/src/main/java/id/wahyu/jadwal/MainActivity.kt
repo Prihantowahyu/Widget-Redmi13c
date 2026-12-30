@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private lateinit var cbTampilKutipan: CheckBox
     private lateinit var cbRingkas: CheckBox
     private lateinit var cbIslami: CheckBox
+    private lateinit var cbDoa: CheckBox
     private lateinit var cbLiveAktif: CheckBox
     private var liveInterval = 15
     private var noteAwal = ""
@@ -231,6 +232,15 @@ class MainActivity : Activity() {
             text = "Pengingat H-1 deadline (07:00)"
             isChecked = pref.getBoolean("ingat_deadline", false)
             setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
+        })
+        cbDoa = gayaCb(CheckBox(this).apply {
+            text = "Pengingat doa harian (20 menit setelah sholat)"
+            isChecked = pref.getBoolean("ingat_doa", true)
+            setOnCheckedChangeListener { _, checked ->
+                pref.edit().putBoolean("ingat_doa", checked).apply()
+                if (checked) mintaIzinNotif()
+                PengingatReceiver.jadwalkan(this@MainActivity)
+            }
         })
         cbMalam = gayaCb(CheckBox(this).apply {
             text = "Mode malam otomatis (21:00–04:30 pekat)"
@@ -474,7 +484,7 @@ class MainActivity : Activity() {
             ))
             addView(buatKartu(
                 "PENGINGAT & LIVE KAJIAN",
-                cbSholat, cbJadwal, cbDeadline, cbLiveAktif, btnIntervalLive,
+                cbSholat, cbJadwal, cbDeadline, cbDoa, cbLiveAktif, btnIntervalLive,
                 Button(this@MainActivity).apply {
                     text = "Kelola Daftar Sosmed Live"
                     setOnClickListener { dialogKelolaLive() }

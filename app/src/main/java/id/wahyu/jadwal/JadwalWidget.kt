@@ -516,6 +516,18 @@ class JadwalWidget : AppWidgetProvider() {
             )
         )
 
+        // Ketuk jam sholat untuk membuka doa pilihan waktu tersebut
+        intArrayOf(R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5).forEachIndexed { i, id ->
+            val buka = Intent(context, DoaActivity::class.java)
+                .putExtra("waktu", i)
+                .setData(android.net.Uri.parse("doa:$i"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            v.setOnClickPendingIntent(
+                id,
+                PendingIntent.getActivity(context, 90 + i, buka, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
+        }
+
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
         tampilkanTab(v, aktifTab)
         v.setViewVisibility(R.id.box_hadits, if (aktifTab != 0 && tampilKutipan) View.VISIBLE else View.GONE)

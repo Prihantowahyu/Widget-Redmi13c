@@ -182,7 +182,7 @@ fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
 
 private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "jadwal_harian", "kutipan", "pengajian", "kutipan_filter", "sapa_nama", "live_channels", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id", "kota_id_untuk", "github_repo", "url_absen", "tugas_selesai")
 private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval", "live_interval", "skala", "batas_hp", "tasbih", "tab", "h")
-private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil", "kutipan_tampil", "live_aktif", "mode_ringkas", "auto_cek_update", "tampil", "mode_istri", "tema_islami")
+private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil", "kutipan_tampil", "live_aktif", "mode_ringkas", "auto_cek_update", "tampil", "mode_istri", "tema_islami", "ingat_doa")
 
 // Catatan harian: centang sunnah, ringkasannya, tasbih, dan lama pakai HP
 private val KUNCI_HARIAN = Regex("""^(\d{4}-\d{2}-\d{2}-cek\d|(riwayat_|tasbih_hari_|pakai_)\d{4}-\d{2}-\d{2})$""")

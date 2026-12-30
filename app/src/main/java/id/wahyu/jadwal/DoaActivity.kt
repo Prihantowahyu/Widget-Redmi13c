@@ -16,7 +16,7 @@ class DoaActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val bagian = listOf(
-            "1. Niat Puasa Sunnah" to listOf(
+            "Niat Puasa Sunnah" to listOf(
                 Triple(
                     "نَوَيْتُ صَوْمَ يَوْمِ الْاِثْنَيْنِ سُنَّةً لِلّٰهِ تَعَالَى",
                     "Nawaitu shauma yaumil itsnaini sunnatan lillaahi ta'aalaa",
@@ -33,7 +33,7 @@ class DoaActivity : Activity() {
                     "Saya niat puasa sunnah Ayyamul Bidh (tgl 13, 14, 15 Hijriah) karena Allah Ta'ala."
                 )
             ),
-            "2. Doa Belajar & Mengajar" to listOf(
+            "Doa Belajar & Mengajar" to listOf(
                 Triple(
                     "رَبِّ زِدْنِيْ عِلْمًا وَارْزُقْنِيْ فَهْمًا",
                     "Rabbi zidnii 'ilmaa warzuqnii fahmaa",
@@ -50,7 +50,7 @@ class DoaActivity : Activity() {
                     "Ya Allah, sesungguhnya aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang baik, dan amal yang diterima."
                 )
             ),
-            "3. Dzikir Pagi & Petang Ringkas" to listOf(
+            "Dzikir Pagi & Petang Ringkas" to listOf(
                 Triple(
                     "رَضِيْتُ بِاللّٰهِ رَبًّا وَبِالْإِسْلَامِ دِيْنًا وَبِمُحَمَّدٍ نَبِيًّا",
                     "Radhiitu billaahi rabbaa wa bil-islaami diinaa wa bi-muhammadin nabiyyaa (3×)",
@@ -136,12 +136,19 @@ class DoaActivity : Activity() {
             )
         )
 
-        // Bacaan harian: doa no. 1, 2, 3, 4, 5, 7 dari bagian 4, masing-masing dengan tautan sumber
-        val sumber = listOf("https://quran.nu.or.id/doa/doa-tolak-bala/doa-keselamatan-anak-keturunan", "https://quran.nu.or.id/doa/doa-tolak-bala/doa-agar-aman-dari-kebakaran", "https://quran.nu.or.id/doa/doa-tolak-bala/doa-saat-galau-dan-risau", "https://quran.nu.or.id/doa/doa-tolak-bala/doa-selamat-dunia-akhirat", "https://quran.nu.or.id/doa/doa-tolak-bala/doa-selamat-dan-tolak-bala", "https://quran.nu.or.id/doa/doa-tolak-bala/doa-terhindar-dari-kezaliman")
+        // Bacaan harian diurutkan menurut waktu; nomor di bawah adalah urutan di daftar 13 doa
+        val b = "https://quran.nu.or.id/doa/doa-tolak-bala/doa-"
         val doa = bagian.last().second
-        val harian = listOf(0, 1, 2, 3, 4, 6).mapIndexed { i, n ->
-            Triple(doa[n].first, doa[n].second, doa[n].third + "\nSumber: " + sumber[i])
-        }
+        fun pilih(n: Int, url: String) =
+            Triple(doa[n - 1].first, doa[n - 1].second, doa[n - 1].third + "\nSumber: " + b + url)
+        val harian = listOf(
+            "🌅 Setelah Subuh" to listOf(pilih(3, "saat-galau-dan-risau"), pilih(2, "agar-aman-dari-kebakaran")),
+            "☀️ Setelah Dzuhur" to listOf(pilih(7, "terhindar-dari-kezaliman")),
+            "🌇 Setelah Maghrib" to listOf(pilih(4, "selamat-dunia-akhirat"), pilih(5, "selamat-dan-tolak-bala")),
+            "🌙 Setelah Isya" to listOf(pilih(1, "keselamatan-anak-keturunan"))
+        )
+        val lain = "Doa Keadaan Tertentu" to doa.filterIndexed { i, _ -> i >= 5 && i != 6 }
+        val susunan = harian + listOf(bagian[2], bagian[1], bagian[0], lain)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -164,7 +171,10 @@ class DoaActivity : Activity() {
             setPadding(0, 4, 0, 28)
         })
 
-        for ((judulBagian, daftar) in listOf("Bacaan Harian" to harian) + bagian) {
+        // Kalau dibuka dari jam sholat atau notifikasi, hanya doa untuk waktu itu yang ditampilkan
+        val urutan = when (intent.getIntExtra("waktu", -1)) { 0 -> 0; 2 -> 1; 4 -> 2; 5 -> 3; else -> -1 }
+        val tampil = if (urutan >= 0) listOf(harian[urutan]) else susunan
+        for ((judulBagian, daftar) in tampil) {
             root.addView(TextView(this).apply {
                 text = judulBagian
                 textSize = 16f
