@@ -119,10 +119,11 @@ class JalalahActivity : Activity() {
                 }
                 kartu.addView(TextView(this).apply {
                     text = arab
-                    textSize = 24f
+                    textSize = 31f
+                    typeface = Typeface.createFromAsset(assets, "amiri.ttf")
                     setTextColor(0xFFFFFFFF.toInt())
                     gravity = Gravity.END
-                    setLineSpacing(6f, 1.35f)
+                    setLineSpacing(0f, 1.05f)
                 })
                 kartu.addView(TextView(this).apply {
                     text = latin

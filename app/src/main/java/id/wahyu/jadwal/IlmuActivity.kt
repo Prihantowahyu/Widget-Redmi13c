@@ -18,7 +18,7 @@ class IlmuActivity : Activity() {
         val daftar = listOf(
             Triple(
                 "1. Niat Menuntut Ilmu\nIjazah Al-Habib Abdullah bin Alawi Al-Haddad (Rahimahullah)",
-                "نَوَيْتُ التَّعَلُّمَ وَالتَّعْلِيمَ وَالتَّذَكُّرَ وَالتَّذْكِيرَ وَالنَّفْعَ وَالْإِنْتِفَاعَ وَالْإِفَادَةَ وَالْإِسْتِفَادَةَ وَالْحَثَّ عَلَى التَّمَسُّكِ بِكِتَابِ اللَّهِ وَسُنَّةِ رَسُولِهِ وَالدُّعَاءَ إِلَى الْهُدَى وَالدِّلَالَةَ عَلَى الْخَيْرِ ابْتِغَاءَ مَرْضَاتِهِ وَقُرْبِهِ وَثَوَابِهِ سُبْحَانَهُ وَتَعَالَى",
+                "نَوَيْتُ التَّعَلُّمَ وَالتَّعْلِيمَ وَالتَّذَكُّرَ وَالتَّذْكِيرَ وَالنَّفْعَ وَالِانْتِفَاعَ وَالْإِفَادَةَ وَالِاسْتِفَادَةَ وَالْحَثَّ عَلَى التَّمَسُّكِ بِكِتَابِ اللَّهِ وَسُنَّةِ رَسُولِهِ وَالدُّعَاءَ إِلَى الْهُدَى وَالدِّلَالَةَ عَلَى الْخَيْرِ ابْتِغَاءَ مَرْضَاتِهِ وَقُرْبِهِ وَثَوَابِهِ سُبْحَانَهُ وَتَعَالَى",
                 "Nawaitut-ta'alluma wat-ta'liima wat-tadzakkura wat-tadzkiira wan-naf'a wal-intifaa'a wal-ifaadata wal-istifaadata wal-hatstsa 'alat-tamassuki bikitaabillaahi wa sunnati rasuulihii wad-du'aa-a ilal-hudaa wad-dalaalata 'alal-khairi, ibtighaa-a mardhaatihii wa qurbihii wa tsawaabihii subhaanahuu wa ta'aalaa."
             ) to "Aku berniat belajar, mengajar, mengambil peringatan, memberi peringatan, memberi manfaat, mengambil manfaat, memberi faedah, mengambil faedah, dan memotivasi untuk berpegang teguh pada kitab suci Al-Qur'an dan sunnah Rasul-Nya, mengajak kepada petunjuk (Allah), serta mengarahkan kepada kebajikan; semata-mata mengharap ridha, kedekatan, dan pahala dari Allah Subhanahu Wa Ta'ala.",
             Triple(
@@ -83,10 +83,11 @@ class IlmuActivity : Activity() {
             }
             kartu.addView(TextView(this).apply {
                 text = arab
-                textSize = 23f
+                textSize = 31f
+                typeface = Typeface.createFromAsset(assets, "amiri.ttf")
                 setTextColor(0xFFFFFFFF.toInt())
                 gravity = Gravity.END
-                setLineSpacing(8f, 1.45f)
+                setLineSpacing(0f, 1.05f)
             })
             kartu.addView(TextView(this).apply {
                 text = latin

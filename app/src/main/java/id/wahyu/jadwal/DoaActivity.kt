@@ -89,7 +89,7 @@ class DoaActivity : Activity() {
                     "Doa Selamat Dunia Akhirat: Ya Allah, kami memohon keselamatan dalam beragama, kesehatan raga, tambahan ilmu, keberkahan rezeki, taubat sebelum mati, rahmat ketika mati, dan ampunan setelah mati. Mudahkanlah kami menghadapi sakaratul maut, selamatkan kami dari api neraka, dan ampunilah pada saat perhitungan amal."
                 ),
                 Triple(
-                    "اَللّٰهُمَّ افْتَحْ لَنَا أَبْوَابَ الْخَيْرِ وَأَبْوَابَ الْبَرَكَةِ وَأَبْوَابَ النِّعْمَةِ وَأَبْوَابَ الرِّزْقِ وَأَبْوَابَ الْقُوَّةِ وَأَبْوَابَ الصِّحَّةِ وَأَبْوَابَ السَّلَامَةِ وَأَبْوَابَ الْعَافِيَةِ وَأَبْوَابَ الْجَنَّةِ، اَللّٰهُمَّ عَافِنَا مِنْ كُلِّ بَلَاءِ الدُّنْيَا وَعَذَابِ الْاٰخِرَةِ وَاصْرِفْ عَنَّا بِحَقِّ الْقُرْاٰنِ الْعَظِيْمِ وَنَبِيِّكَ الْكَرِيْمِ شَرَّ الدُّنْيَا وَعَذَابَ الْاٰخِرَةِ، غَفَرَ اللّٰهُ لَنَا وَلَهُمْ بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِيْنَ، سُبْحَانَ رَبِّكَ رَبِّ الْعِزَّةِ عَمَّا يَصِفُوْنَ وَسَلَامٌ عَلَى الْمُرْسَلِيْنَ وَالْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِيْنَ",
+                    "اَللَّهُمَّ افْتَحْ لَنَا أَبْوَابَ الْخَيْرِ وَأَبْوَابَ الْبَرَكَةِ وَأَبْوَابَ النِّعْمَةِ وَأَبْوَابَ الرِّزْقِ وَأَبْوَابَ الْقُوَّةِ وَأَبْوَابَ الصِّحَّةِ وَأَبْوَابَ السَّلَامَةِ وَأَبْوَابَ الْعَافِيَةِ وَأَبْوَابَ الْجَنَّةِ، اَللَّهُمَّ عَافِنَا مِنْ كُلِّ بَلَاءِ الدُّنْيَا وَعَذَابِ الْاٰخِرَةِ وَاصْرِفْ عَنَّا بِحَقِّ الْقُرْاٰنِ الْعَظِيْمِ وَنَبِيِّكَ الْكَرِيْمِ شَرَّ الدُّنْيَا وَعَذَابَ الْاٰخِرَةِ، غَفَرَ اللّٰهُ لَنَا وَلَهُمْ بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِيْنَ، سُبْحَانَ رَبِّكَ رَبِّ الْعِزَّةِ عَمَّا يَصِفُوْنَ وَسَلَامٌ عَلَى الْمُرْسَلِيْنَ وَالْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِيْنَ",
                     "Allâhumma-ftaḫ lanâ abwâbal khair, wa abwâbal barakah, wa abwâban ni‘mah, wa abwâbar rizqi, wa abwâbal quwwah, wa abwâbas shiḫḫah, wa abwâbas salâmah, wa abwâbal ‘âfiyah, wa abwâbal jannah. Allâhumma ‘âfinâ min kulli balâ’id dunyâ wa ‘adzâbil âkhirah, washrif ‘annâ bi ḫaqqil Qur’ânil ‘azhîm wa nabiyyikal karîm syarrad dunyâ wa ‘adzâbal âkhirah. Ghafarallâhu lanâ wa lahum bi raḫmatika yâ arḫamar râḫimîn. Subḫâna rabbika rabbil ‘izzati ‘an mâ yashifûn, wa salâmun ‘alal mursalîn, wal ḫamdulillâhi rabbil ‘âlamîn",
                     "Doa Selamat dan Tolak Bala: Ya Allah, bukalah bagi kami pintu kebaikan, keberkahan, kenikmatan, rezeki, kekuatan, kesehatan, keselamatan, afiyah, dan surga. Jauhkan kami dari semua ujian dunia dan siksa akhirat. Palingkan kami dari keburukan dunia dan siksa akhirat dengan hak Al-Qur’an yang agung dan derajat nabi-Mu yang pemurah. Semoga Allah mengampuni kami dan mereka, wahai Zat yang maha pengasih. Maha suci Tuhanmu dari segala yang mereka sifatkan. Salam bagi para rasul. Segala puji bagi Allah, Tuhan sekalian alam."
                 ),
@@ -99,7 +99,7 @@ class DoaActivity : Activity() {
                     "Doa saat Tertimpa Musibah: Sungguh kami milik Allah, dan hanya kepada-Nya kami kembali. Ya Allah, karuniakanlah pahala dalam musibah yang menimpaku dan berilah ganti yang lebih baik daripadanya."
                 ),
                 Triple(
-                    "عَلَى اللّٰهِ تَوَكَّلْنَا ۚ رَبَّنَا لَا تَجْعَلْنَا فِتْنَةً لِلْقَوْمِ الظّٰلِمِيْنَ، وَنَجِّنَا بِرَحْمَتِكَ مِنَ الْقَوْمِ الْكٰفِرِيْنَ",
+                    "عَلَى اللّٰهِ تَوَكَّلْنَاۚ رَبَّنَا لَا تَجْعَلْنَا فِتْنَةً لِّلْقَوْمِ الظّٰلِمِيْنَ، وَنَجِّنَا بِرَحْمَتِكَ مِنَ الْقَوْمِ الْكٰفِرِيْنَ",
                     "‘Alallâhi tawakkalnâ, rabbanâ lâ taj‘alnâ fitnatal lil-qaumidh-dhâlimîn, wa najjinâ biraḫmatika minal-qaumil-kâfirîn",
                     "Doa Terhindar dari Kezaliman: Kepada Allah kami bertawakal. Ya Tuhan kami, janganlah Engkau jadikan kami sasaran fitnah bagi kaum yang zalim, dan selamatkanlah kami dengan rahmat-Mu dari orang-orang kafir. (QS Yunus: 85-86)"
                 ),
@@ -198,10 +198,11 @@ class DoaActivity : Activity() {
                 }
                 kartu.addView(TextView(this).apply {
                     text = arab
-                    textSize = 22f
+                    textSize = 31f
+                    typeface = Typeface.createFromAsset(assets, "amiri.ttf")
                     setTextColor(0xFFFFFFFF.toInt())
                     gravity = Gravity.END
-                    setLineSpacing(6f, 1.35f)
+                    setLineSpacing(0f, 1.05f)
                 })
                 kartu.addView(TextView(this).apply {
                     text = latin
