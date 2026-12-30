@@ -82,8 +82,9 @@ fun bersihkanChecklistLama(pref: SharedPreferences, hariIni: LocalDate) {
     hapus.forEach { e.remove(it) }
     // Buang riwayat yang lebih tua dari 90 hari agar SharedPreferences tetap ramping
     val batasRiwayat = hariIni.minusDays(90)
-    pref.all.keys.filter { it.startsWith("riwayat_") }.forEach { k ->
-        val tgl = runCatching { LocalDate.parse(k.removePrefix("riwayat_")) }.getOrNull()
+    val harian = Regex("""^(riwayat_|tasbih_hari_|pakai_)(\d{4}-\d{2}-\d{2})$""")
+    pref.all.keys.forEach { k ->
+        val tgl = harian.find(k)?.let { runCatching { LocalDate.parse(it.groupValues[2]) }.getOrNull() }
         if (tgl != null && tgl.isBefore(batasRiwayat)) e.remove(k)
     }
     e.apply()

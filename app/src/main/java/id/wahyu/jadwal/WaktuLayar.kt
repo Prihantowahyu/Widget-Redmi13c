@@ -12,7 +12,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import java.time.LocalDate
-import java.util.Calendar
+import java.time.ZoneId
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 @Suppress("DEPRECATION")
 fun punyaIzinPemakaian(context: Context): Boolean =
@@ -20,16 +22,11 @@ fun punyaIzinPemakaian(context: Context): Boolean =
         AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName
     ) == AppOpsManager.MODE_ALLOWED
 
-// Total waktu layar menyala sejak pukul 00.00 hari ini (milidetik)
-private fun lamaLayarHariIni(context: Context): Long {
-    val sekarang = System.currentTimeMillis()
-    val awal = Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-    // Mulai dari 12 jam sebelum tengah malam supaya sesi yang melewati 00.00 ikut terhitung
+// Total waktu layar menyala pada satu tanggal (milidetik)
+fun lamaLayar(context: Context, tanggal: LocalDate): Long {
+    val zona = ZoneId.systemDefault()
+    val awal = tanggal.atStartOfDay(zona).toInstant().toEpochMilli()
+    val sekarang = minOf(System.currentTimeMillis(), tanggal.plusDays(1).atStartOfDay(zona).toInstant().toEpochMilli())
     val events = context.getSystemService(UsageStatsManager::class.java)
         .queryEvents(awal - 12 * 3600_000L, sekarang) ?: return 0L
     val e = UsageEvents.Event()
@@ -55,20 +52,42 @@ val PILIHAN_BATAS_HP = intArrayOf(0, 3, 4, 5, 6, 8)
 fun batasHp(pref: SharedPreferences): Int =
     pref.getInt("batas_hp", 6).takeIf { it in PILIHAN_BATAS_HP } ?: 6
 
+// Antrean tunggal supaya perhitungan tidak membebani thread utama
+val antreanPemakaian: ExecutorService = Executors.newSingleThreadExecutor()
+
+// Hanya membaca hasil hitungan terakhir; hitungan baru dikerjakan perbaruiLamaPakai
 fun teksLamaPakai(context: Context): String {
     if (!punyaIzinPemakaian(context)) return "📱 Lama pakai HP: izinkan di ⚙"
-    val menit = runCatching { lamaLayarHariIni(context) / 60000L }.getOrNull()
-        ?: return "📱 Lama pakai HP: belum terbaca"
     val pref = context.getSharedPreferences("w", 0)
+    val menit = pref.getLong("pakai_${LocalDate.now()}", -1L)
+    if (menit < 0) return "📱 Lama pakai HP: menghitung…"
     val batas = batasHp(pref) * 60L
     val lama = "📱 HP hari ini ${menit / 60} j ${menit % 60} m"
     val sayang = if (pref.getBoolean("mode_istri", false)) ", sayang 💗" else " 😊"
     if (batas == 0L) return lama
-    if (menit >= batas) ingatkanBatas(context, pref, sayang)
     return when {
         menit >= batas -> "$lama\nJaga mata dan badan ya$sayang"
         menit >= batas / 2 -> "$lama\nIstirahatkan mata sebentar ya 😊"
         else -> "$lama 🌿"
+    }
+}
+
+// Hitung ulang di latar; `sesudah` dipanggil hanya bila angkanya berubah
+fun perbaruiLamaPakai(context: Context, sesudah: () -> Unit) {
+    val app = context.applicationContext
+    antreanPemakaian.execute {
+        runCatching {
+            if (!punyaIzinPemakaian(app)) return@runCatching
+            val hariIni = LocalDate.now()
+            val menit = lamaLayar(app, hariIni) / 60000L
+            val pref = app.getSharedPreferences("w", 0)
+            val lama = pref.getLong("pakai_$hariIni", -1L)
+            if (menit != lama) pref.edit().putLong("pakai_$hariIni", menit).apply()
+            val batas = batasHp(pref) * 60L
+            val sayang = if (pref.getBoolean("mode_istri", false)) ", sayang 💗" else " 😊"
+            if (batas > 0 && menit >= batas) ingatkanBatas(app, pref, sayang)
+            if (menit != lama) sesudah()
+        }
     }
 }
 

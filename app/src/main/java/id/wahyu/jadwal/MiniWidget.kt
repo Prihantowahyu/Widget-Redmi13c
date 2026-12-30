@@ -32,7 +32,8 @@ class MiniWidget : AppWidgetProvider() {
         context.getSystemService(AlarmManager::class.java).cancel(pendingUpdate(context, intArrayOf()))
         val besar = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, JadwalWidget::class.java))
         if (besar.isEmpty()) {
-            UnduhJob.batal(context)
+            // Job tetap dipertahankan bila backup otomatis aktif
+            if (context.getSharedPreferences("w", 0).getString("backup_folder", "").isNullOrEmpty()) UnduhJob.batal(context)
             LiveJob.batal(context)
         }
         super.onDisabled(context)

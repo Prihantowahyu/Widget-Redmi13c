@@ -78,7 +78,8 @@ class JadwalWidget : AppWidgetProvider() {
         // Pengingat tidak dibatalkan: notifikasi tetap jalan tanpa widget
         val mini = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, MiniWidget::class.java))
         if (mini.isEmpty()) {
-            UnduhJob.batal(context)
+            // Job tetap dipertahankan bila backup otomatis aktif
+            if (context.getSharedPreferences("w", 0).getString("backup_folder", "").isNullOrEmpty()) UnduhJob.batal(context)
             LiveJob.batal(context)
         }
         val pref = context.getSharedPreferences("w", 0)
@@ -91,6 +92,13 @@ class JadwalWidget : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        tanganiAksi(context, intent)
+        // Tahan proses sampai hitungan latar selesai
+        val tunda = goAsync()
+        if (tunda != null) antreanPemakaian.execute { tunda.finish() }
+    }
+
+    private fun tanganiAksi(context: Context, intent: Intent) {
         val data = context.getSharedPreferences("w", 0)
         when (intent.action) {
             "profil" -> {
@@ -152,7 +160,14 @@ class JadwalWidget : AppWidgetProvider() {
             "tasbih", "ulang" -> {
                 val mode = data.getInt("tasbih_mode", 0)
                 val n = if (intent.action == "ulang") 0 else data.getInt("tasbih", 0) + 1
-                data.edit().putInt("tasbih", n).apply()
+                data.edit().putInt("tasbih", n)
+                    .also { e ->
+                        if (intent.action == "tasbih") {
+                            val kunci = "tasbih_hari_${LocalDate.now()}"
+                            e.putInt(kunci, data.getInt(kunci, 0) + 1)
+                        }
+                    }
+                    .apply()
                 // Hanya perbarui teks tasbih supaya ketukan terasa cepat
                 val v = RemoteViews(context.packageName, layoutWidget(data))
                 v.setTextViewText(R.id.tasbih, teksTasbih(n, mode))
@@ -430,7 +445,7 @@ class JadwalWidget : AppWidgetProvider() {
         v.setViewVisibility(R.id.portal, if (tampil) View.VISIBLE else View.GONE)
         listOf(
             R.id.btn_olu to "https://onlinelearning.uhamka.ac.id/my/",
-            R.id.btn_absen to "https://script.google.com/macros/s/AKfycbx-Y7wBNNncEf9c9S4Za9CELbz6bDuh2s9O76l2KHM/dev",
+            R.id.btn_absen to pref.getString("url_absen", URL_ABSEN_DEFAULT).orEmpty().ifBlank { URL_ABSEN_DEFAULT },
             R.id.btn_connect to "https://connect.uhamka.ac.id/"
         ).forEachIndexed { idx, (id, url) ->
             val buka = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -507,6 +522,11 @@ class JadwalWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(id, aksi(30 + i, tabIntent))
         }
         ids.forEach { manager.updateAppWidget(it, v) }
+        perbaruiLamaPakai(context) {
+            val bagian = RemoteViews(context.packageName, layoutWidget(pref))
+            bagian.setTextViewText(R.id.salam, "$salam\n${teksLamaPakai(context)}")
+            manager.partiallyUpdateAppWidget(ids, bagian)
+        }
         runCatching { PengingatReceiver.jadwalkan(context) }
     }
 }
