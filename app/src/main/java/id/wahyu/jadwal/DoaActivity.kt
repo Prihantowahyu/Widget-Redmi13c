@@ -76,12 +76,12 @@ class DoaActivity : Activity() {
                 Triple(
                     "اَللّٰهُمَّ إِنِّيْ أَعُوْذُ بِكَ مِنَ الْهَدْمِ وَأَعُوْذُ بِكَ مِنَ التَّرَدِّيْ وَأَعُوْذُ بِكَ مِنَ الْغَرَقِ وَالْحَرِيْقِ وَأَعُوْذُ بِكَ أَنْ يَتَخَبَّطَنِي الشَّيْطَانُ عِنْدَ الْمَوْتِ وَأَعُوْذُ بِكَ أَنْ أَمُوْتَ فِيْ سَبِيْلِكَ مُدْبِرًا وَأَعُوْذُ بِكَ أَنْ أَمُوْتَ لَدِيْغًا",
                     "Allâhumma innî a‘ûdzu bika minal hadmi, wa a‘ûdzu bika minat taraddî, wa a‘ûdzu bika minal gharqi wal ḫarîqi, wa a‘ûdzu bika an yatakhabbathanîsy syaithânu ‘indal mauti, wa a‘ûdzu bika an amûta fî sabîlika mudbiran, wa a‘ûdzu bika an amûta ladîghan",
-                    "Doa Perlindungan dari Berbagai Bencana: Ya Allah, aku berlindung kepada-Mu dari tertimpa reruntuhan, jatuh dari tempat yang tinggi, tenggelam dan kebakaran, bujuk rayu setan menjelang kematian, mati di jalan-Mu dalam keadaan melarikan diri, dan mati karena sengatan binatang."
+                    "Doa Perlindungan dari Berbagai Bencana: Ya Allah, aku berlindung kepada-Mu dari tertimpa reruntuhan, jatuh dari tempat yang tinggi, tenggelam dan kebakaran, bujuk rayu setan menjelang kematian, mati di jalan-Mu dalam keadaan melarikan diri, dan mati karena sengatan binatang.\nDalil: HR Abu Dawud & An-Nasa'i"
                 ),
                 Triple(
                     "اَللّٰهُمَّ رَحْمَتَكَ أَرْجُوْ، فَلَا تَكِلْنِيْ إِلَى نَفْسِيْ طَرْفَةَ عَيْنٍ، أَصْلِحْ لِيْ شَأْنِيْ كُلَّهُ",
                     "Allâhumma raḫmataka arjû, falâ takilnî ilâ nafsî tharfata ‘ainin, ashliḫ lî sya’nî kullahu",
-                    "Doa saat Disergap Galau dan Susah: Ya Allah, kasih sayang-Mu kuharapkan. Janganlah Kau serahkan aku kepada diriku sendiri walau sekejap. Perbaikilah bagiku seluruh urusanku."
+                    "Doa saat Disergap Galau dan Susah: Ya Allah, kasih sayang-Mu kuharapkan. Janganlah Kau serahkan aku kepada diriku sendiri walau sekejap. Perbaikilah bagiku seluruh urusanku.\nDalil: HR Abu Dawud"
                 ),
                 Triple(
                     "اَللّٰهُمَّ إِنَّا نَسْئَلُكَ سَلَامَةً فِي الدِّيْنِ وَعَافِيَةً فِي الْجَسَدِ وَزِيَادَةً فِي الْعِلْمِ وَبَرَكَةً فِي الرِّزْقِ وَتَوْبَةً قَبْلَ الْمَوْتِ وَرَحْمَةً عِنْدَ الْمَوْتِ وَمَغْفِرَةً بَعْدَ الْمَوْتِ. اَللّٰهُمَّ هَوِّنْ عَلَيْنَا فِيْ سَكَرَاتِ الْمَوْتِ وَالنَّجَاةَ مِنَ النَّارِ وَالْعَفْوَ عِنْدَ الْحِسَابِ",
@@ -96,32 +96,32 @@ class DoaActivity : Activity() {
                 Triple(
                     "إِنَّا لِلّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ، اَللّٰهُمَّ أَجِرْنِيْ فِيْ مُصِيْبَتِيْ وَأَخْلِفْ لِيْ خَيْرًا مِنْهَا",
                     "Innâ lillâhi wa innâ ilaihi râji‘ûn. Allâhumma ajirnî fî mushîbatî wa akhlif lî khairan minhâ",
-                    "Doa saat Tertimpa Musibah: Sungguh kami milik Allah, dan hanya kepada-Nya kami kembali. Ya Allah, karuniakanlah pahala dalam musibah yang menimpaku dan berilah ganti yang lebih baik daripadanya."
+                    "Doa saat Tertimpa Musibah: Sungguh kami milik Allah, dan hanya kepada-Nya kami kembali. Ya Allah, karuniakanlah pahala dalam musibah yang menimpaku dan berilah ganti yang lebih baik daripadanya.\nDalil: QS Al-Baqarah: 156 & HR Muslim"
                 ),
                 Triple(
                     "عَلَى اللّٰهِ تَوَكَّلْنَاۚ رَبَّنَا لَا تَجْعَلْنَا فِتْنَةً لِّلْقَوْمِ الظّٰلِمِيْنَ، وَنَجِّنَا بِرَحْمَتِكَ مِنَ الْقَوْمِ الْكٰفِرِيْنَ",
                     "‘Alallâhi tawakkalnâ, rabbanâ lâ taj‘alnâ fitnatal lil-qaumidh-dhâlimîn, wa najjinâ biraḫmatika minal-qaumil-kâfirîn",
-                    "Doa Terhindar dari Kezaliman: Kepada Allah kami bertawakal. Ya Tuhan kami, janganlah Engkau jadikan kami sasaran fitnah bagi kaum yang zalim, dan selamatkanlah kami dengan rahmat-Mu dari orang-orang kafir. (QS Yunus: 85-86)"
+                    "Doa Terhindar dari Kezaliman: Kepada Allah kami bertawakal. Ya Tuhan kami, janganlah Engkau jadikan kami sasaran fitnah bagi kaum yang zalim, dan selamatkanlah kami dengan rahmat-Mu dari orang-orang kafir.\nDalil: QS Yunus: 85–86"
                 ),
                 Triple(
                     "مَلَأَ اللّٰهُ قُبُوْرَهُمْ وَبُيُوْتَهُمْ نَارًا كَمَا شَغَلُوْنَا عَنِ الصَّلَاةِ الْوُسْطَى",
                     "Mala’allâhu qubûrahum wa buyûtahum nâran kamâ syaghalûnâ ‘anis shalâtil wusthâ",
-                    "Doa untuk Perampas Hak Publik: Semoga Allah penuhi kubur dan rumah mereka dengan api sebagaimana mereka menyibukkan kami dari shalat wustha (ashar)."
+                    "Doa untuk Perampas Hak Publik: Semoga Allah penuhi kubur dan rumah mereka dengan api sebagaimana mereka menyibukkan kami dari shalat wustha (ashar).\nDalil: HR Bukhari & Muslim. Konteks asli: diucapkan Nabi saat Perang Khandaq"
                 ),
                 Triple(
                     "اَللّٰهُمَّ إِنِّيْ أَسْأَلُكَ خَيْرَهَا وَخَيْرَ مَا فِيْهَا وَخَيْرَ مَا أَرْسَلْتَ بِهِ، وَأَعُوْذُ بِكَ مِنْ شَرِّهَا وَشَرِّ مَا فِيْهَا وَشَرِّ مَا أَرْسَلْتَ بِهِ",
                     "Allâhumma innî as’aluka khairahâ wa khaira mâ fîhâ wa khaira mâ arsalta bihi, wa a‘ûdzubika min syarrihâ wa syarri mâ fîhâ wa syarri mâ arsalta bihi",
-                    "Doa saat Gempa Bumi: Ya Allah, aku memohon kebaikannya, kebaikan yang ada di dalamnya, dan kebaikan yang Engkau kirimkan dengannya. Aku berlindung kepada-Mu dari keburukannya, keburukan yang ada di dalamnya, dan keburukan yang Engkau kirimkan dengannya."
+                    "Doa saat Angin Kencang: Ya Allah, aku memohon kebaikannya, kebaikan yang ada di dalamnya, dan kebaikan yang Engkau kirimkan dengannya. Aku berlindung kepada-Mu dari keburukannya, keburukan yang ada di dalamnya, dan keburukan yang Engkau kirimkan dengannya.\nDalil: HR Muslim no. 899"
                 ),
                 Triple(
                     "سُبْحَانَ الَّذِيْ يُسَبِّحُ الرَّعْدُ بِحَمْدِهِ وَالْمَلَائِكَةُ مِنْ خِيْفَتِهِ",
                     "Subḫânal-ladzî yusabbihur ra‘du biḫamdihi wal malâ’ikatu min khîfatihi",
-                    "Doa saat Mendengar Petir: Mahasuci Zat yang guruh bertasbih dengan memuji-Nya, demikian pula para malaikat karena takut kepada-Nya."
+                    "Doa saat Mendengar Petir: Mahasuci Zat yang guruh bertasbih dengan memuji-Nya, demikian pula para malaikat karena takut kepada-Nya.\nDalil: Atsar Abdullah bin Zubair, Al-Muwaththa'"
                 ),
                 Triple(
                     "اَللّٰهُمَّ حَوَالَيْنَا وَلَا عَلَيْنَا، اَللّٰهُمَّ عَلَى الْاٰكَامِ وَالْجِبَالِ وَالظِّرَابِ وَبُطُوْنِ الْأَوْدِيَةِ وَمَنَابِتِ الشَّجَرِ",
                     "Allâhumma ḫawâlainâ wa lâ ‘alainâ. Allâhumma ‘alal âkâmi wal jibâli, wadh dhirâbi, wa buthûnil awdiyati, wa manâbitisy syajar",
-                    "Doa saat Hujan yang Dikhawatirkan Banjir: Ya Allah, turunkanlah hujan di sekitar kami, bukan di atas kami. Turunkanlah ke dataran tinggi, gunung, bukit, perut lembah, dan tempat tumbuh pohon."
+                    "Doa saat Hujan yang Dikhawatirkan Banjir: Ya Allah, turunkanlah hujan di sekitar kami, bukan di atas kami. Turunkanlah ke dataran tinggi, gunung, bukit, perut lembah, dan tempat tumbuh pohon.\nDalil: HR Bukhari & Muslim"
                 ),
                 Triple(
                     "اَللّٰهُمَّ يَا جَامِعَ النَّاسِ لِيَوْمٍ لَا رَيْبَ فِيْهِ، اِجْمَعْ بَيْنِيْ وَبَيْنَ ضَالَّتِيْ فِيْ خَيْرٍ وَعَافِيَةٍ",
@@ -131,7 +131,7 @@ class DoaActivity : Activity() {
                 Triple(
                     "اَللّٰهُمَّ لَا يَأْتِيْ بِالْحَسَنَاتِ إِلَّا أَنْتَ وَلَا يَذْهَبُ بِالسَّيِّئَاتِ إِلَّا أَنْتَ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ",
                     "Allâhumma lâ ya’tî bil ḫasanâti illâ anta, wa lâ yadzhabu bis sayyi’âti illâ anta, wa lâ ḫaula wa lâ quwwata illâ billâh",
-                    "Doa saat Melihat Pertanda Buruk: Ya Allah, tidak ada yang dapat mendatangkan kebaikan kecuali Engkau, dan tidak ada yang menghilangkan keburukan kecuali Engkau. Tiada daya dan kekuatan kecuali dengan pertolongan Allah."
+                    "Doa saat Melihat Pertanda Buruk: Ya Allah, tidak ada yang dapat mendatangkan kebaikan kecuali Engkau, dan tidak ada yang menghilangkan keburukan kecuali Engkau. Tiada daya dan kekuatan kecuali dengan pertolongan Allah.\nDalil: HR Abu Dawud (sanadnya dinilai lemah oleh sebagian ulama)"
                 )
             )
         )
@@ -164,7 +164,7 @@ class DoaActivity : Activity() {
             gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
-            text = "Teks Arab, Latin & Terjemahan"
+            text = "Teks Arab, Latin & Terjemahan\nAdab: awali dengan memuji Allah dan bershalawat, lalu berdoa dengan yakin"
             textSize = 14f
             setTextColor(0xFF5EEAD4.toInt())
             gravity = Gravity.CENTER
