@@ -101,7 +101,7 @@ class MiniWidget : AppWidgetProvider() {
         val jeda = ((menitBerikut(menit, target, list) - menit) * 60000L - now.get(Calendar.SECOND) * 1000L)
             .coerceAtLeast(15000L)
         val am = context.getSystemService(AlarmManager::class.java)
-        val kapan = System.currentTimeMillis() + jeda + 1000
+        val kapan = batasiTengahMalam(System.currentTimeMillis() + jeda + 1000)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
             am.setExactAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
         else am.setAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)

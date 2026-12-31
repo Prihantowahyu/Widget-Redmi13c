@@ -415,7 +415,7 @@ class JadwalWidget : AppWidgetProvider() {
             minOf(jedaJadwal, sisaKutipan.coerceAtLeast(15000L))
         } else jedaJadwal
         val alarm = context.getSystemService(AlarmManager::class.java)
-        val kapan = System.currentTimeMillis() + jeda + 1000
+        val kapan = batasiTengahMalam(System.currentTimeMillis() + jeda + 1000)
         if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms())
             alarm.setExactAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
         else alarm.setAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)

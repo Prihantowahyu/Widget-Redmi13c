@@ -35,7 +35,7 @@ fun lamaLayar(context: Context, tanggal: LocalDate): Long {
     while (events.hasNextEvent()) {
         events.getNextEvent(e)
         when (e.eventType) {
-            UsageEvents.Event.SCREEN_INTERACTIVE -> if (nyalaSejak < 0) nyalaSejak = e.timeStamp
+            UsageEvents.Event.SCREEN_INTERACTIVE -> nyalaSejak = e.timeStamp
             UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.DEVICE_SHUTDOWN -> if (nyalaSejak >= 0) {
                 total += (e.timeStamp - maxOf(nyalaSejak, awal)).coerceAtLeast(0L)
                 nyalaSejak = -1L
@@ -45,6 +45,12 @@ fun lamaLayar(context: Context, tanggal: LocalDate): Long {
     if (nyalaSejak >= 0) total += sekarang - maxOf(nyalaSejak, awal)
     return total
 }
+
+// Alarm widget tidak boleh melewati 00:00 supaya hitungan hari baru langsung tampil
+fun batasiTengahMalam(kapan: Long): Long = minOf(
+    kapan,
+    LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000
+)
 
 // Pilihan batas harian dalam jam; 0 = tanpa pengingat
 val PILIHAN_BATAS_HP = intArrayOf(0, 3, 4, 5, 6, 8)
