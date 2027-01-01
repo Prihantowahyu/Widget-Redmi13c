@@ -149,22 +149,50 @@ class JadwalWidget : AppWidgetProvider() {
                 // Jaringan dijalankan sebagai job supaya ketukan berikutnya tidak ikut menunggu
                 LiveJob.segarkanSekarang(context)
             }
-            "tasbih", "ulang" -> {
-                val mode = data.getInt("tasbih_mode", 0)
-                val n = if (intent.action == "ulang") 0 else data.getInt("tasbih", 0) + 1
-                data.edit().putInt("tasbih", n).apply()
+            "tasbih", "ulang", "ganti_mode" -> {
+                val catatan = cekHariTasbih(data)
+                if (catatan > 0) Toast.makeText(context, "Hari baru. Total tasbih terakhir: $catatan", Toast.LENGTH_LONG).show()
+                var mode = data.getInt("tasbih_mode", 0)
+                if (intent.action == "ganti_mode") {
+                    mode = (mode + 1) % NAMA_MODE_TASBIH.size
+                    data.edit().putInt("tasbih_mode", mode).apply()
+                    Toast.makeText(context, "Mode: ${NAMA_MODE_TASBIH[mode]}", Toast.LENGTH_SHORT).show()
+                }
+                val n = when (intent.action) {
+                    "ulang" -> {
+                        val lama = data.getInt(kunciTasbih(mode), 0)
+                        if (lama > 0) {
+                            data.edit().putInt("tasbih_undo_$mode", lama).apply()
+                            Toast.makeText(context, "Direset. Ketuk ↺ lagi untuk mengembalikan $lama", Toast.LENGTH_LONG).show()
+                            0
+                        } else {
+                            val kembali = data.getInt("tasbih_undo_$mode", 0)
+                            data.edit().remove("tasbih_undo_$mode").apply()
+                            if (kembali > 0) Toast.makeText(context, "Hitungan dikembalikan: $kembali", Toast.LENGTH_SHORT).show()
+                            kembali
+                        }
+                    }
+                    "tasbih" -> data.getInt(kunciTasbih(mode), 0) + 1
+                    else -> data.getInt(kunciTasbih(mode), 0)
+                }
+                data.edit().putInt(kunciTasbih(mode), n).apply()
                 // Hanya perbarui teks tasbih supaya ketukan terasa cepat
                 val v = RemoteViews(context.packageName, layoutWidget(data))
                 v.setTextViewText(R.id.tasbih, teksTasbih(n, mode))
                 val m = AppWidgetManager.getInstance(context)
                 m.partiallyUpdateAppWidget(m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)), v)
                 val vib = context.getSystemService(Vibrator::class.java)
-                val selesai = selesaiTasbih(n, mode)
+                val selesai = if (intent.action == "tasbih") selesaiTasbih(n, mode) else null
                 if (selesai != null) {
                     Toast.makeText(context, selesai, Toast.LENGTH_SHORT).show()
+                    val getar = when {
+                        mode == 0 && n % 99 == 0 -> VibrationEffect.createOneShot(800, VibrationEffect.DEFAULT_AMPLITUDE)
+                        mode == 0 -> VibrationEffect.createWaveform(longArrayOf(0, 200, 150, 200), -1)
+                        else -> VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE)
+                    }
                     @Suppress("DEPRECATION")
                     vib?.vibrate(
-                        VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE),
+                        getar,
                         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
                     )
                 } else if (intent.action == "tasbih") {
@@ -456,16 +484,12 @@ class JadwalWidget : AppWidgetProvider() {
             )
         }
 
+        cekHariTasbih(pref)
         val modeTasbih = pref.getInt("tasbih_mode", 0)
-        v.setTextViewText(R.id.tasbih, teksTasbih(pref.getInt("tasbih", 0), modeTasbih))
+        v.setTextViewText(R.id.tasbih, teksTasbih(pref.getInt(kunciTasbih(modeTasbih), 0), modeTasbih))
         v.setOnClickPendingIntent(R.id.tasbih, aksi(40, Intent(context, JadwalWidget::class.java).setAction("tasbih")))
-        v.setOnClickPendingIntent(
-            R.id.ulang,
-            PendingIntent.getActivity(
-                context, 41, Intent(context, KonfirmasiTasbihActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        )
+        v.setOnClickPendingIntent(R.id.ulang, aksi(41, Intent(context, JadwalWidget::class.java).setAction("ulang")))
+        v.setOnClickPendingIntent(R.id.ganti_mode, aksi(42, Intent(context, JadwalWidget::class.java).setAction("ganti_mode")))
 
         SunnahWidget().isi(context, v, today, pref)
 

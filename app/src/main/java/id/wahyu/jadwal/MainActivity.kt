@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private var level = 1
     private var koreksi = 0
     private var modeTasbih = 0
+    private var tombolModeTasbih: Button? = null
     private lateinit var kotaDipilih: KotaSholat
     private lateinit var cbSholat: CheckBox
     private lateinit var cbJadwal: CheckBox
@@ -202,9 +203,12 @@ class MainActivity : Activity() {
         }
 
         val btnModeTasbih = Button(this).apply { text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}" }
+        tombolModeTasbih = btnModeTasbih
         btnModeTasbih.setOnClickListener {
             modeTasbih = (modeTasbih + 1) % NAMA_MODE_TASBIH.size
             btnModeTasbih.text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}"
+            // Langsung disimpan supaya selalu sama dengan widget
+            pref.edit().putInt("tasbih_mode", modeTasbih).apply()
         }
 
         cbSholat = gayaCb(CheckBox(this).apply {
@@ -540,6 +544,9 @@ class MainActivity : Activity() {
     // Segarkan widget saat kembali dari layar izin
     override fun onResume() {
         super.onResume()
+        // Mode bisa saja sudah diganti lewat widget
+        modeTasbih = getSharedPreferences("w", 0).getInt("tasbih_mode", 0).coerceIn(0, NAMA_MODE_TASBIH.lastIndex)
+        tombolModeTasbih?.text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}"
         segarkanWidget(this)
     }
 
@@ -921,7 +928,6 @@ class MainActivity : Activity() {
             .putString("kutipan", had.text.toString())
             .putInt("bg", level)
             .putInt("hijri", koreksi)
-            .putInt("tasbih_mode", modeTasbih)
             .putString("kota_nama", kotaDipilih.nama)
             .putString("kota_lat", kotaDipilih.lat.toString())
             .putString("kota_lon", kotaDipilih.lon.toString())
