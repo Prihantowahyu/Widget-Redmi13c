@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     private var koreksi = 0
     private var modeTasbih = 0
     private var tombolModeTasbih: Button? = null
+    private var sedangUnduh = false
     private lateinit var kotaDipilih: KotaSholat
     private lateinit var cbSholat: CheckBox
     private lateinit var cbJadwal: CheckBox
@@ -1074,27 +1075,63 @@ class MainActivity : Activity() {
             startActivity(i)
             return
         }
-        Toast.makeText(this, "Mengunduh ${info.tag}...", Toast.LENGTH_SHORT).show()
+        if (sedangUnduh) {
+            Toast.makeText(this, "Unduhan masih berjalan", Toast.LENGTH_SHORT).show()
+            return
+        }
+        sedangUnduh = true
+        var batal = false
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Mengunduh ${info.tag}")
+            .setMessage("Menghubungkan...")
+            .setCancelable(false)
+            .setNegativeButton("Batal") { _, _ -> batal = true }
+            .setNeutralButton("Lewat browser") { _, _ ->
+                batal = true
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl))) }
+            }
+            .show()
         val appCtx = applicationContext
         val refAct = WeakReference(this)
         thread {
+            var terakhir = -2
             val err = try {
-                unduhApkUpdate(appCtx, info.apkUrl)
+                unduhApkUpdate(appCtx, info.apkUrl) { persen ->
+                    if (persen != terakhir) {
+                        terakhir = persen
+                        refAct.get()?.runOnUiThread {
+                            dialog.setMessage(if (persen < 0) "Sedang mengunduh..." else "$persen%")
+                        }
+                    }
+                    !batal
+                }
                 null
             } catch (e: Exception) {
                 e
             }
-            val act = refAct.get() ?: return@thread
-            if (act.isFinishing || act.isDestroyed) return@thread
+            val act = refAct.get() ?: run { sedangUnduh = false; return@thread }
             act.runOnUiThread {
+                sedangUnduh = false
                 if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                dialog.dismiss()
+                if (batal) return@runOnUiThread
                 if (err != null) {
                     Toast.makeText(act, "Gagal mengunduh: ${err.message}", Toast.LENGTH_LONG).show()
                 } else {
                     act.getSharedPreferences("w", 0).edit()
                         .putString("pending_versi_tag", info.tag)
                         .apply()
-                    pasangApkUpdate(act)
+                    // Tombol ini tetap menunggu kalau layar ditinggal selagi mengunduh
+                    AlertDialog.Builder(act)
+                        .setTitle("Unduhan selesai")
+                        .setMessage("Versi ${info.tag} siap dipasang.")
+                        .setPositiveButton("Pasang") { _, _ ->
+                            runCatching { pasangApkUpdate(act) }.onFailure {
+                                Toast.makeText(act, "Gagal membuka pemasang: ${it.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        .setNegativeButton("Nanti", null)
+                        .show()
                 }
             }
         }

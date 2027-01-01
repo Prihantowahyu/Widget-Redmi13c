@@ -25,7 +25,21 @@ class ApkProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri) = "application/vnd.android.package-archive"
-    override fun query(u: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null
+    override fun query(u: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? {
+        // Sebagian pemasang APK menanyakan nama dan ukuran file sebelum membukanya
+        val ctx = context ?: return null
+        val f = File(ctx.cacheDir, "update.apk")
+        val kolom = p?.map { it }?.toTypedArray()
+            ?: arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE)
+        val isi = kolom.map<String, Any?> {
+            when (it) {
+                android.provider.OpenableColumns.DISPLAY_NAME -> "update.apk"
+                android.provider.OpenableColumns.SIZE -> f.length()
+                else -> null
+            }
+        }
+        return android.database.MatrixCursor(kolom).apply { addRow(isi) }
+    }
     override fun insert(u: Uri, v: ContentValues?): Uri? = null
     override fun delete(u: Uri, s: String?, a: Array<out String>?) = 0
     override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0

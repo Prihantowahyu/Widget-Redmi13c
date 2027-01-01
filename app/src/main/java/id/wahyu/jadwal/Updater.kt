@@ -69,7 +69,7 @@ fun adaVersiBaru(tagBaru: String, tagSekarang: String): Boolean {
 }
 
 // Unduh APK ke cacheDir/update.apk (mengikuti redirect GitHub ke CDN)
-fun unduhApkUpdate(context: Context, urlAwal: String): File {
+fun unduhApkUpdate(context: Context, urlAwal: String, lanjut: (persen: Int) -> Boolean = { true }): File {
     var url = urlAwal
     var c: HttpURLConnection? = null
     for (i in 0 until 5) {
@@ -92,9 +92,23 @@ fun unduhApkUpdate(context: Context, urlAwal: String): File {
         val target = File(context.cacheDir, "update.apk")
         val sementara = File(context.cacheDir, "update.apk.tmp")
         try {
+            val total = c.contentLengthLong
+            var terunduh = 0L
             c.inputStream.use { inp ->
-                sementara.outputStream().use { out -> inp.copyTo(out) }
+                sementara.outputStream().use { out ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        terunduh += n
+                        // persen -1 berarti ukuran file tidak diketahui
+                        val persen = if (total > 0) (terunduh * 100 / total).toInt() else -1
+                        if (!lanjut(persen)) throw IOException("Unduhan dibatalkan")
+                    }
+                }
             }
+            if (total > 0 && terunduh != total) throw IOException("Unduhan terputus, coba lagi")
             if (target.exists()) target.delete()
             if (!sementara.renameTo(target)) throw IOException("Gagal menyimpan update.apk")
             return target
