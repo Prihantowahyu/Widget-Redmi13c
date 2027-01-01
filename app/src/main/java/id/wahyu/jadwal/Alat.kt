@@ -1,8 +1,11 @@
 package id.wahyu.jadwal
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.text.TextUtils
+import android.util.Base64
 import org.json.JSONObject
+import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.chrono.HijrahDate
@@ -177,26 +180,47 @@ fun labelPuasaSunnah(tanggal: LocalDate, koreksi: Long): String? {
     }
 }
 
-private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "jadwal_harian", "kutipan", "pengajian", "kutipan_filter", "sapa_nama", "live_channels", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id")
-private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval", "live_interval", "skala", "batas_hp")
-private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil", "kutipan_tampil", "live_aktif", "mode_ringkas")
+private val BACKUP_STRING_KEYS = arrayOf("note", "jadwal", "jadwal_harian", "kutipan", "pengajian", "kutipan_filter", "sapa_nama", "live_channels", "NIM", "KEY", "PRODI", "TELP", "kota_nama", "kota_id", "kota_id_untuk", "github_repo", "url_absen", "tugas_selesai")
+private val BACKUP_INT_KEYS = arrayOf("bg", "hijri", "tasbih_mode", "kutipan_interval", "live_interval", "skala", "batas_hp", "tasbih", "tab", "h")
+private val BACKUP_BOOL_KEYS = arrayOf("ingat_sholat", "ingat_jadwal", "ingat_deadline", "mode_malam", "key_tampil", "kutipan_tampil", "live_aktif", "mode_ringkas", "auto_cek_update", "tampil", "mode_istri", "tema_islami", "ingat_doa")
 
-fun buatBackupJson(pref: SharedPreferences): String {
+// Catatan harian: centang sunnah, ringkasannya, tasbih, dan lama pakai HP
+private val KUNCI_HARIAN = Regex("""^(\d{4}-\d{2}-\d{2}-cek\d|(riwayat_|tasbih_hari_|pakai_)\d{4}-\d{2}-\d{2})$""")
+
+fun buatBackupJson(context: Context, sertakanKey: Boolean = true): String {
+    val pref = context.getSharedPreferences("w", 0)
     val o = JSONObject()
-    o.put("versi", 1)
+    o.put("versi", 2)
+    pref.all.forEach { (k, v) -> if (KUNCI_HARIAN.matches(k)) o.put(k, v) }
+    val foto = File(context.filesDir, "foto.png")
+    if (foto.exists()) o.put("foto_png", Base64.encodeToString(foto.readBytes(), Base64.NO_WRAP))
     BACKUP_STRING_KEYS.forEach { k -> if (pref.contains(k)) o.put(k, pref.getString(k, "")) }
     BACKUP_INT_KEYS.forEach { k -> if (pref.contains(k)) o.put(k, pref.getInt(k, 0)) }
     BACKUP_BOOL_KEYS.forEach { k -> if (pref.contains(k)) o.put(k, pref.getBoolean(k, false)) }
     if (pref.contains("kota_lat")) o.put("kota_lat", pref.getString("kota_lat", ""))
     if (pref.contains("kota_lon")) o.put("kota_lon", pref.getString("kota_lon", ""))
     if (pref.contains("kota_tz")) o.put("kota_tz", pref.getString("kota_tz", ""))
+    if (!sertakanKey) o.remove("KEY")
     return o.toString(2)
 }
 
-fun pulihkanBackupJson(pref: SharedPreferences, jsonTeks: String): Int {
+fun pulihkanBackupJson(context: Context, jsonTeks: String): Int {
     val o = JSONObject(jsonTeks)
-    val e = pref.edit()
+    val e = context.getSharedPreferences("w", 0).edit()
     var count = 0
+    o.keys().forEach { k ->
+        if (!KUNCI_HARIAN.matches(k)) return@forEach
+        when (val v = o.get(k)) {
+            is Boolean -> e.putBoolean(k, v)
+            is Number -> if (k.startsWith("pakai_")) e.putLong(k, v.toLong()) else e.putInt(k, v.toInt())
+            else -> return@forEach
+        }
+        count++
+    }
+    if (o.has("foto_png")) {
+        File(context.filesDir, "foto.png").writeBytes(Base64.decode(o.getString("foto_png"), Base64.DEFAULT))
+        count++
+    }
     BACKUP_STRING_KEYS.forEach { k -> if (o.has(k)) { e.putString(k, o.optString(k)); count++ } }
     BACKUP_INT_KEYS.forEach { k -> if (o.has(k)) { e.putInt(k, o.optInt(k)); count++ } }
     BACKUP_BOOL_KEYS.forEach { k -> if (o.has(k)) { e.putBoolean(k, o.optBoolean(k)); count++ } }

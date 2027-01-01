@@ -55,8 +55,12 @@ class MainActivity : Activity() {
     private lateinit var cbMalam: CheckBox
     private lateinit var cbTampilKutipan: CheckBox
     private lateinit var cbRingkas: CheckBox
+    private lateinit var cbIslami: CheckBox
+    private lateinit var cbDoa: CheckBox
     private lateinit var cbLiveAktif: CheckBox
     private var liveInterval = 15
+    private var noteAwal = ""
+    private lateinit var etAbsen: EditText
 
     private fun buatKartu(judul: String, vararg views: View): LinearLayout {
         val kartu = LinearLayout(this).apply {
@@ -117,9 +121,16 @@ class MainActivity : Activity() {
             })
         }
 
+        etAbsen = gayaEdit(EditText(this).apply {
+            hint = "Link Absen (akhiran /exec)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setText(pref.getString("url_absen", URL_ABSEN_DEFAULT))
+        })
+
         isi = gayaEdit(EditText(this).apply {
             hint = "Deadline & catatan (contoh: 26/12 Presentasi...)"
-            setText(pref.getString("note", AWAL))
+            noteAwal = pref.getString("note", AWAL).orEmpty()
+            setText(noteAwal)
             minLines = 4
         })
         had = gayaEdit(EditText(this).apply {
@@ -226,6 +237,15 @@ class MainActivity : Activity() {
             isChecked = pref.getBoolean("ingat_deadline", false)
             setOnCheckedChangeListener { _, checked -> if (checked) mintaIzinNotif() }
         })
+        cbDoa = gayaCb(CheckBox(this).apply {
+            text = "Pengingat doa harian (20 menit setelah sholat)"
+            isChecked = pref.getBoolean("ingat_doa", true)
+            setOnCheckedChangeListener { _, checked ->
+                pref.edit().putBoolean("ingat_doa", checked).apply()
+                if (checked) mintaIzinNotif()
+                PengingatReceiver.jadwalkan(this@MainActivity)
+            }
+        })
         cbMalam = gayaCb(CheckBox(this).apply {
             text = "Mode malam otomatis (21:00–04:30 pekat)"
             isChecked = pref.getBoolean("mode_malam", false)
@@ -239,6 +259,14 @@ class MainActivity : Activity() {
             isChecked = pref.getBoolean("kutipan_tampil", true)
             setOnCheckedChangeListener { _, checked ->
                 pref.edit().putBoolean("kutipan_tampil", checked).apply()
+                segarkanWidget(this@MainActivity)
+            }
+        })
+        cbIslami = gayaCb(CheckBox(this).apply {
+            text = "Tema Islami (hijau & emas)"
+            isChecked = pref.getBoolean("tema_islami", false)
+            setOnCheckedChangeListener { _, checked ->
+                pref.edit().putBoolean("tema_islami", checked).apply()
                 segarkanWidget(this@MainActivity)
             }
         })
@@ -392,13 +420,17 @@ class MainActivity : Activity() {
                 setPadding(0, 4, 0, 22)
             })
 
-            addView(buatKartu("PROFIL AKADEMIK", *(listOf(etNamaSapa) + profilViews + barisFoto).toTypedArray()))
+            addView(buatKartu("PROFIL AKADEMIK", *(listOf(etNamaSapa) + profilViews + etAbsen + barisFoto).toTypedArray()))
             addView(buatKartu(
                 "DEADLINE & CATATAN",
                 isi,
                 Button(this@MainActivity).apply {
                     text = "+ Tambah tugas cepat"
                     setOnClickListener { dialogTambahTugas() }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Riwayat tugas selesai"
+                    setOnClickListener { dialogRiwayatTugas(this@MainActivity) { sinkronCatatan(); segarkanWidget(this@MainActivity) } }
                 },
                 Button(this@MainActivity).apply {
                     text = "Impor tugas (.txt)"
@@ -410,6 +442,7 @@ class MainActivity : Activity() {
                 pilihBg,
                 btnSkala,
                 cbMalam,
+                cbIslami,
                 cbRingkas,
                 cbTampilKutipan,
                 btnInterval,
@@ -455,7 +488,7 @@ class MainActivity : Activity() {
             ))
             addView(buatKartu(
                 "PENGINGAT & LIVE KAJIAN",
-                cbSholat, cbJadwal, cbDeadline, cbLiveAktif, btnIntervalLive,
+                cbSholat, cbJadwal, cbDeadline, cbDoa, cbLiveAktif, btnIntervalLive,
                 Button(this@MainActivity).apply {
                     text = "Kelola Daftar Sosmed Live"
                     setOnClickListener { dialogKelolaLive() }
@@ -485,7 +518,19 @@ class MainActivity : Activity() {
                             .onFailure { Toast.makeText(this@MainActivity, "Buka Pengaturan > Akses penggunaan", Toast.LENGTH_LONG).show() }
                     }
                 },
+                Button(this@MainActivity).apply {
+                    text = "Cek kesehatan aplikasi"
+                    setOnClickListener { dialogKesehatan(this@MainActivity) }
+                },
+                Button(this@MainActivity).apply {
+                    text = "Rekap 7 hari"
+                    setOnClickListener { dialogRekap(this@MainActivity) }
+                },
                 barisBackup,
+                Button(this@MainActivity).apply {
+                    text = if (pref.getString("backup_folder", "").isNullOrEmpty()) "Backup otomatis: pilih folder" else "Backup otomatis: aktif (ubah folder)"
+                    setOnClickListener { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_FOLDER) }
+                },
                 Button(this@MainActivity).apply {
                     text = "Pintasan Performa HP"
                     setOnClickListener { dialogPerforma() }
@@ -547,7 +592,16 @@ class MainActivity : Activity() {
         // Mode bisa saja sudah diganti lewat widget
         modeTasbih = getSharedPreferences("w", 0).getInt("tasbih_mode", 0).coerceIn(0, NAMA_MODE_TASBIH.lastIndex)
         tombolModeTasbih?.text = "Mode Tasbih: ${NAMA_MODE_TASBIH[modeTasbih]}"
+        sinkronCatatan()
         segarkanWidget(this)
+    }
+
+    // Catatan bisa berubah dari widget selagi layar ini masih terbuka
+    private fun sinkronCatatan() {
+        val kini = getSharedPreferences("w", 0).getString("note", AWAL).orEmpty()
+        if (kini == noteAwal) return
+        isi.setText(gabungCatatan(noteAwal, isi.text.toString(), kini))
+        noteAwal = kini
     }
 
     private fun dialogFilterKutipan() {
@@ -924,8 +978,13 @@ class MainActivity : Activity() {
         val pref = getSharedPreferences("w", 0)
         pref.edit()
             .putString("sapa_nama", etNamaSapa.text.toString().trim())
+            .putString("url_absen", etAbsen.text.toString().trim())
             .putString("note", isi.text.toString())
-            .putString("kutipan", had.text.toString())
+            .also { e ->
+                // Kutipan bawaan tidak disimpan, supaya pembaruan aplikasi bisa membawa kutipan baru
+                val teks = had.text.toString()
+                if (teks.isBlank() || teks.trim() == HADITS) e.remove("kutipan") else e.putString("kutipan", teks)
+            }
             .putInt("bg", level)
             .putInt("hijri", koreksi)
             .putString("kota_nama", kotaDipilih.nama)
@@ -957,7 +1016,7 @@ class MainActivity : Activity() {
         val pref = getSharedPreferences("w", 0)
         val input = EditText(this).apply {
             hint = "owner/nama-repo (mis: Prihantowahyu/Widget-Redmi13c)"
-            setText(pref.getString("github_repo", ""))
+            setText(pref.getString("github_repo", REPO_DEFAULT))
         }
         AlertDialog.Builder(this)
             .setTitle("Repo GitHub untuk Auto-Update")
@@ -973,7 +1032,7 @@ class MainActivity : Activity() {
 
     private fun cekUpdateSekarang() {
         val pref = getSharedPreferences("w", 0)
-        val repo = pref.getString("github_repo", "").orEmpty().trim()
+        val repo = pref.getString("github_repo", REPO_DEFAULT).orEmpty().trim()
         if (repo.isEmpty()) {
             Toast.makeText(this, "Isi dulu nama repo GitHub", Toast.LENGTH_SHORT).show()
             dialogSetRepo()
@@ -1102,12 +1161,36 @@ class MainActivity : Activity() {
             REQ_BACKUP -> backupKe(uri)
             REQ_RESTORE -> restoreDari(uri)
             REQ_FOTO -> simpanFoto(uri)
+            REQ_FOLDER -> aturFolderBackup(uri)
+        }
+    }
+
+    private fun aturFolderBackup(uri: Uri) {
+        val berhasil = runCatching {
+            contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }.isSuccess
+        if (!berhasil) {
+            Toast.makeText(this, "Folder itu tidak bisa dipakai", Toast.LENGTH_LONG).show()
+            return
+        }
+        getSharedPreferences("w", 0).edit().putString("backup_folder", uri.toString()).apply()
+        UnduhJob.pasang(this)
+        val appCtx = applicationContext
+        thread {
+            val ok = backupOtomatis(appCtx, paksa = true)
+            runOnUiThread {
+                Toast.makeText(appCtx, if (ok) "Backup pertama tersimpan, berikutnya tiap 7 hari" else "Gagal menulis ke folder", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
     private fun simpanFoto(uri: Uri) {
         try {
-            val asli = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, _, _ ->
+            val asli = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
+                // Perkecil saat dibaca supaya foto kamera besar tidak menghabiskan memori
+                d.setTargetSampleSize(maxOf(1, minOf(info.size.width, info.size.height) / 440))
                 d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
             val sisi = minOf(asli.width, asli.height)
@@ -1194,6 +1277,7 @@ class MainActivity : Activity() {
                 }
                 pref.edit().putString("note", hasil.teks).apply()
                 isi.setText(hasil.teks)
+                noteAwal = hasil.teks
                 pesan = "${hasil.jumlah} tugas diimpor" + if (hasil.dilewati > 0) " (${hasil.dilewati} tanggal invalid dilewati)" else ""
             }
         }
@@ -1204,7 +1288,7 @@ class MainActivity : Activity() {
 
     private fun backupKe(uri: Uri) {
         try {
-            val json = buatBackupJson(getSharedPreferences("w", 0))
+            val json = buatBackupJson(this)
             contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
             Toast.makeText(this, "Backup tersimpan", Toast.LENGTH_SHORT).show()
         } catch (_: Exception) {
@@ -1215,7 +1299,7 @@ class MainActivity : Activity() {
     private fun restoreDari(uri: Uri) {
         try {
             val teks = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
-            val n = pulihkanBackupJson(getSharedPreferences("w", 0), teks)
+            val n = pulihkanBackupJson(this, teks)
             segarkanWidget(this)
             PengingatReceiver.jadwalkan(this)
             Toast.makeText(this, "$n pengaturan dipulihkan. Muat ulang layar...", Toast.LENGTH_LONG).show()
@@ -1232,5 +1316,6 @@ class MainActivity : Activity() {
         private const val REQ_BACKUP = 4
         private const val REQ_RESTORE = 5
         private const val REQ_PENGAJIAN = 6
+        private const val REQ_FOLDER = 7
     }
 }

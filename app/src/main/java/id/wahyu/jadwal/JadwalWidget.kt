@@ -68,7 +68,7 @@ class JadwalWidget : AppWidgetProvider() {
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
             val aktifIni = i == aktifTab
             v.setViewVisibility(halaman[i], if (aktifIni) View.VISIBLE else View.GONE)
-            v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFF94A3B8.toInt())
+            v.setTextColor(id, if (aktifIni) 0xFFFCD34D.toInt() else 0xFFE2E8F0.toInt())
             v.setInt(id, "setBackgroundResource", if (aktifIni) R.drawable.tab_on else 0)
         }
     }
@@ -78,7 +78,8 @@ class JadwalWidget : AppWidgetProvider() {
         // Pengingat tidak dibatalkan: notifikasi tetap jalan tanpa widget
         val mini = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, MiniWidget::class.java))
         if (mini.isEmpty()) {
-            UnduhJob.batal(context)
+            // Job tetap dipertahankan bila backup otomatis aktif
+            if (context.getSharedPreferences("w", 0).getString("backup_folder", "").isNullOrEmpty()) UnduhJob.batal(context)
             LiveJob.batal(context)
         }
         val pref = context.getSharedPreferences("w", 0)
@@ -91,6 +92,13 @@ class JadwalWidget : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        tanganiAksi(context, intent)
+        // Tahan proses sampai hitungan latar selesai
+        val tunda = goAsync()
+        if (tunda != null) antreanPemakaian.execute { tunda.finish() }
+    }
+
+    private fun tanganiAksi(context: Context, intent: Intent) {
         val data = context.getSharedPreferences("w", 0)
         when (intent.action) {
             "profil" -> {
@@ -141,6 +149,8 @@ class JadwalWidget : AppWidgetProvider() {
                 // Hanya ganti halaman, tanpa menghitung ulang seluruh widget, supaya ketukan terasa cepat
                 val v = RemoteViews(context.packageName, layoutWidget(data))
                 tampilkanTab(v, tab)
+                // Kartu Motivasi hanya di tab Sunnah dan Puasa agar tab Utama tidak terpotong
+                v.setViewVisibility(R.id.box_hadits, if (tab != 0 && data.getBoolean("kutipan_tampil", true)) View.VISIBLE else View.GONE)
                 val m = AppWidgetManager.getInstance(context)
                 m.partiallyUpdateAppWidget(m.getAppWidgetIds(ComponentName(context, JadwalWidget::class.java)), v)
             }
@@ -175,7 +185,14 @@ class JadwalWidget : AppWidgetProvider() {
                     "tasbih" -> data.getInt(kunciTasbih(mode), 0) + 1
                     else -> data.getInt(kunciTasbih(mode), 0)
                 }
-                data.edit().putInt(kunciTasbih(mode), n).apply()
+                data.edit().putInt(kunciTasbih(mode), n)
+                    .also { e ->
+                        if (intent.action == "tasbih") {
+                            val kunci = "tasbih_hari_${LocalDate.now()}"
+                            e.putInt(kunci, data.getInt(kunci, 0) + 1)
+                        }
+                    }
+                    .apply()
                 // Hanya perbarui teks tasbih supaya ketukan terasa cepat
                 val v = RemoteViews(context.packageName, layoutWidget(data))
                 v.setTextViewText(R.id.tasbih, teksTasbih(n, mode))
@@ -234,7 +251,8 @@ class JadwalWidget : AppWidgetProvider() {
         )
         val sapa = when (menit / 60) { in 4..10 -> "pagi"; in 11..14 -> "siang"; in 15..17 -> "sore"; else -> "malam" }
         val namaSapa = pref.getString("sapa_nama", "").orEmpty().trim()
-        val salam = if (namaSapa.isNotEmpty()) "Selamat $sapa, $namaSapa" else "Selamat $sapa"
+        val islami = pref.getBoolean("tema_islami", false)
+        val salam = if (islami) listOf("Assalamu'alaikum", namaSapa).filter { it.isNotEmpty() }.joinToString(", ") else if (namaSapa.isNotEmpty()) "Selamat $sapa, $namaSapa" else "Selamat $sapa"
         v.setTextViewText(R.id.salam, "$salam\n${teksLamaPakai(context)}")
 
         val kota = kotaAktif(pref)
@@ -364,7 +382,7 @@ class JadwalWidget : AppWidgetProvider() {
         val latar = intArrayOf(R.drawable.bg0, R.drawable.bg1, R.drawable.bg2)
         val malamOtomatis = pref.getBoolean("mode_malam", false) && (menit >= 21 * 60 || menit < 4 * 60 + 30)
         val bgIdx = if (malamOtomatis) 2 else pref.getInt("bg", 1).coerceIn(0, 2)
-        v.setInt(R.id.root, "setBackgroundResource", latar[bgIdx])
+        v.setInt(R.id.root, "setBackgroundResource", if (pref.getBoolean("tema_islami", false)) intArrayOf(R.drawable.bg_islami0, R.drawable.bg_islami1, R.drawable.bg_islami2)[bgIdx] else latar[bgIdx])
 
         val puasaHariIni = labelPuasaSunnah(today, koreksi)
         val puasaText = if (puasaHariIni != null) {
@@ -387,7 +405,7 @@ class JadwalWidget : AppWidgetProvider() {
         val ramPct = if (mem.totalMem > 0) (100 - mem.availMem * 100 / mem.totalMem).toInt().coerceIn(0, 100) else 0
         val diskPct = if (disk.totalBytes > 0) (100 - disk.availableBytes * 100 / disk.totalBytes).toInt().coerceIn(0, 100) else 0
         val nilai = intArrayOf(bat, ramPct, diskPct)
-        val lab = arrayOf("BAT", "RAM", "MEM")
+        val lab = arrayOf("BAT", "RAM", "SIMPAN")
         val tid = intArrayOf(R.id.t0, R.id.t1, R.id.t2)
         val bid = intArrayOf(R.id.b0, R.id.b1, R.id.b2)
         val mid = intArrayOf(R.id.m0, R.id.m1, R.id.m2)
@@ -425,7 +443,7 @@ class JadwalWidget : AppWidgetProvider() {
             minOf(jedaJadwal, sisaKutipan.coerceAtLeast(15000L))
         } else jedaJadwal
         val alarm = context.getSystemService(AlarmManager::class.java)
-        val kapan = System.currentTimeMillis() + jeda + 1000
+        val kapan = batasiTengahMalam(System.currentTimeMillis() + jeda + 1000)
         if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms())
             alarm.setExactAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
         else alarm.setAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
@@ -458,7 +476,7 @@ class JadwalWidget : AppWidgetProvider() {
         v.setViewVisibility(R.id.portal, if (tampil) View.VISIBLE else View.GONE)
         listOf(
             R.id.btn_olu to "https://onlinelearning.uhamka.ac.id/my/",
-            R.id.btn_absen to "https://script.google.com/macros/s/AKfycbx-Y7wBNNncEf9c9S4Za9CELbz6bDuh2s9O76l2KHM/dev",
+            R.id.btn_absen to pref.getString("url_absen", URL_ABSEN_DEFAULT).orEmpty().ifBlank { URL_ABSEN_DEFAULT },
             R.id.btn_connect to "https://connect.uhamka.ac.id/"
         ).forEachIndexed { idx, (id, url) ->
             val buka = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -507,7 +525,7 @@ class JadwalWidget : AppWidgetProvider() {
         v.setTextViewTextSize(R.id.catatan, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
         v.setTextViewTextSize(R.id.puasa, unitSp, (if (ringkas) 13.5f else 16f) * faktor)
         v.setTextViewTextSize(R.id.tasbih, unitSp, (if (ringkas) 19f else 22f) * faktor)
-        v.setTextViewTextSize(R.id.hadits, unitSp, (if (ringkas) 11.5f else 13f) * faktor)
+        v.setTextViewTextSize(R.id.hadits, unitSp, (if (ringkas) 13f else 14.5f) * faktor)
 
         val blogJudul = pref.getString("blog_title", "").orEmpty().trim()
         val blogUrl = pref.getString("blog_url", "https://prihantowhy.blogspot.com").orEmpty().ifBlank { "https://prihantowhy.blogspot.com" }
@@ -522,8 +540,21 @@ class JadwalWidget : AppWidgetProvider() {
             )
         )
 
+        // Ketuk jam sholat untuk membuka doa pilihan waktu tersebut
+        intArrayOf(R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5).forEachIndexed { i, id ->
+            val buka = Intent(context, DoaActivity::class.java)
+                .putExtra("waktu", i)
+                .setData(android.net.Uri.parse("doa:$i"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            v.setOnClickPendingIntent(
+                id,
+                PendingIntent.getActivity(context, 90 + i, buka, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
+        }
+
         val aktifTab = pref.getInt("tab", 0).coerceIn(0, 2)
         tampilkanTab(v, aktifTab)
+        v.setViewVisibility(R.id.box_hadits, if (aktifTab != 0 && tampilKutipan) View.VISIBLE else View.GONE)
         intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2).forEachIndexed { i, id ->
             val tabIntent = Intent(context, JadwalWidget::class.java)
                 .setAction("tab$i")
@@ -531,6 +562,11 @@ class JadwalWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(id, aksi(30 + i, tabIntent))
         }
         ids.forEach { manager.updateAppWidget(it, v) }
+        perbaruiLamaPakai(context) {
+            val bagian = RemoteViews(context.packageName, layoutWidget(pref))
+            bagian.setTextViewText(R.id.salam, "$salam\n${teksLamaPakai(context)}")
+            manager.partiallyUpdateAppWidget(ids, bagian)
+        }
         runCatching { PengingatReceiver.jadwalkan(context) }
     }
 }

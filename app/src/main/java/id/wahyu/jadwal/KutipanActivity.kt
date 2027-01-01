@@ -131,7 +131,7 @@ class KutipanActivity : Activity() {
         val bagian = list[idx].split("|")
         if (bagian.size >= 4) {
             tvKategori.text = "${bagian[0]}  •  ${bagian[1]}"
-            tvIsi.text = "\"${bagian[2]}\""
+            tvIsi.text = "\"${bagian[2].trim().trim('"')}\""
             tvPesan.text = bagian[3]
         } else {
             tvKategori.text = "KUTIPAN"

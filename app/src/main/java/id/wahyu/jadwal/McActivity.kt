@@ -201,10 +201,11 @@ class McActivity : Activity() {
             if (item.arab.isNotEmpty()) {
                 kartu.addView(TextView(this).apply {
                     text = item.arab
-                    textSize = 22f
+                    textSize = 31f
+                    typeface = Typeface.createFromAsset(assets, "amiri.ttf")
                     setTextColor(0xFFFFFFFF.toInt())
                     gravity = Gravity.END
-                    setLineSpacing(6f, 1.4f)
+                    setLineSpacing(0f, 1.05f)
                     setPadding(0, 0, 0, 10)
                 })
             }

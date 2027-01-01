@@ -82,8 +82,9 @@ fun bersihkanChecklistLama(pref: SharedPreferences, hariIni: LocalDate) {
     hapus.forEach { e.remove(it) }
     // Buang riwayat yang lebih tua dari 90 hari agar SharedPreferences tetap ramping
     val batasRiwayat = hariIni.minusDays(90)
-    pref.all.keys.filter { it.startsWith("riwayat_") }.forEach { k ->
-        val tgl = runCatching { LocalDate.parse(k.removePrefix("riwayat_")) }.getOrNull()
+    val harian = Regex("""^(riwayat_|tasbih_hari_|pakai_)(\d{4}-\d{2}-\d{2})$""")
+    pref.all.keys.forEach { k ->
+        val tgl = harian.find(k)?.let { runCatching { LocalDate.parse(it.groupValues[2]) }.getOrNull() }
         if (tgl != null && tgl.isBefore(batasRiwayat)) e.remove(k)
     }
     e.apply()
@@ -142,8 +143,11 @@ class SunnahWidget : AppWidgetProvider() {
         val n = (d.getInt("h", 0) + autoShift).mod(list.size)
         val bagian = list[n].split("|")
         val labelAuto = if (intervalMnt > 0) " • tiap ${if (intervalMnt >= 60) "${intervalMnt / 60}j" else "${intervalMnt}m"}" else ""
-        val teks = if (bagian.size >= 4) "${bagian[0]}  |  ${bagian[1]}\n\"${bagian[2]}\"\n${bagian[3]}" else list[n]
-        v.setTextViewText(R.id.hadits, "$teks\n(${n + 1}/${list.size}$labelAuto)")
+        val teks = if (bagian.size >= 4) "${bagian[0]}  |  ${bagian[1]}\n\"${bagian[2].trim().trim('"')}\"\n${bagian[3]}" else list[n]
+        val islami = d.getBoolean("tema_islami", false)
+        val arab = if (islami && bagian.getOrNull(1)?.replace(" ", "") == "QS.Thaha:114") "وَقُلْ رَبِّ زِدْنِي عِلْمًا\n" else ""
+        v.setInt(R.id.hadits, "setMaxLines", if (arab.isEmpty()) 4 else 6)
+        v.setTextViewText(R.id.hadits, "$arab$teks\n(${n + 1}/${list.size}$labelAuto)")
         klik(R.id.prev, 10, "prev")
         klik(R.id.next, 11, "next")
 
@@ -237,6 +241,13 @@ class SunnahWidget : AppWidgetProvider() {
             R.id.btn_jalalah,
             PendingIntent.getActivity(
                 context, 70, Intent(context, JalalahActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
+        v.setOnClickPendingIntent(
+            R.id.btn_harian,
+            PendingIntent.getActivity(
+                context, 73, Intent(context, DoaActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         )

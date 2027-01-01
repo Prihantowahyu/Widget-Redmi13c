@@ -136,7 +136,7 @@ class UnduhJob : JobService() {
             }
             // Sekalian cek update GitHub (numpang JobScheduler 12 jam yang sama, nol boros baterai)
             val pref = getSharedPreferences("w", 0)
-            val repo = pref.getString("github_repo", "").orEmpty().trim()
+            val repo = pref.getString("github_repo", REPO_DEFAULT).orEmpty().trim()
             if (repo.isNotEmpty() && pref.getBoolean("auto_cek_update", true)) {
                 try {
                     val info = cekUpdateGithub(repo)
@@ -152,6 +152,7 @@ class UnduhJob : JobService() {
             }
             // Cek posting terbaru blog prihantowhy.blogspot.com (numpang JobScheduler 12 jam, super ringan)
             runCatching { cekPostinganBlog(this) }
+            runCatching { backupOtomatis(this) }
             jobFinished(params, false)
         }
         return true

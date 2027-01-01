@@ -32,7 +32,8 @@ class MiniWidget : AppWidgetProvider() {
         context.getSystemService(AlarmManager::class.java).cancel(pendingUpdate(context, intArrayOf()))
         val besar = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, JadwalWidget::class.java))
         if (besar.isEmpty()) {
-            UnduhJob.batal(context)
+            // Job tetap dipertahankan bila backup otomatis aktif
+            if (context.getSharedPreferences("w", 0).getString("backup_folder", "").isNullOrEmpty()) UnduhJob.batal(context)
             LiveJob.batal(context)
         }
         super.onDisabled(context)
@@ -100,7 +101,7 @@ class MiniWidget : AppWidgetProvider() {
         val jeda = ((menitBerikut(menit, target, list) - menit) * 60000L - now.get(Calendar.SECOND) * 1000L)
             .coerceAtLeast(15000L)
         val am = context.getSystemService(AlarmManager::class.java)
-        val kapan = System.currentTimeMillis() + jeda + 1000
+        val kapan = batasiTengahMalam(System.currentTimeMillis() + jeda + 1000)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
             am.setExactAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)
         else am.setAndAllowWhileIdle(AlarmManager.RTC, kapan, pi)

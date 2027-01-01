@@ -25,7 +25,7 @@ class PengingatReceiver : BroadcastReceiver() {
             val nm = context.getSystemService(NotificationManager::class.java)
             buatChannel(nm)
             val bukaApp = PendingIntent.getActivity(
-                context, 0, Intent(context, MainActivity::class.java),
+                context, if (notifId >= 500 && notifId < 510) notifId else 0, Intent(context, if (notifId >= 500 && notifId < 510) DoaActivity::class.java else MainActivity::class.java).putExtra("waktu", notifId - 500).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val notif = Notification.Builder(context, CHANNEL_ID)
@@ -65,7 +65,8 @@ class PengingatReceiver : BroadcastReceiver() {
             val ingatSholat = pref.getBoolean("ingat_sholat", false)
             val ingatJadwal = pref.getBoolean("ingat_jadwal", false)
             val ingatDeadline = pref.getBoolean("ingat_deadline", false)
-            if (!ingatSholat && !ingatJadwal && !ingatDeadline) {
+            val ingatDoa = pref.getBoolean("ingat_doa", true)
+            if (!ingatSholat && !ingatJadwal && !ingatDeadline && !ingatDoa) {
                 batalkan(context)
                 return
             }
@@ -107,6 +108,19 @@ class PengingatReceiver : BroadcastReceiver() {
                                 Acara(tAcara, 200 + i, "10 menit menuju ${namaSholat[i]}", "Waktu ${namaSholat[i]} (${kota.nama}) pukul $jamStr")
                             )
                         }
+                    }
+                }
+
+                if (ingatDoa) {
+                    val (waktuDoa, _) = pilihWaktu(simpanan, tgl.toString(), sholat(cal, kota.lat, kota.lon, kota.tz))
+                    listOf(
+                        Triple(0, "Setelah Subuh", "Doa Galau dan Susah, Perlindungan dari Bencana"),
+                        Triple(2, "Setelah Dzuhur", "Doa Terhindar dari Kezaliman"),
+                        Triple(4, "Setelah Maghrib", "Doa Selamat Dunia Akhirat, Selamat dan Tolak Bala"),
+                        Triple(5, "Setelah Isya", "Doa Keselamatan Anak Keturunan")
+                    ).forEach { (i, kapan, isi) ->
+                        val tAcara = keMillis(tgl, waktuDoa[i] + 20)
+                        if (tAcara > batas) calon.add(Acara(tAcara, 500 + i, "Waktunya baca doa ($kapan)", isi))
                     }
                 }
 

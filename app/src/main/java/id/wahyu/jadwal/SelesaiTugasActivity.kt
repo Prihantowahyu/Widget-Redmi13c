@@ -24,14 +24,19 @@ class SelesaiTugasActivity : Activity() {
             .setMultiChoiceItems(baris.toTypedArray(), dipilih) { _, idx, isChecked ->
                 dipilih[idx] = isChecked
             }
-            .setPositiveButton("Hapus yang dicentang") { _, _ ->
+            .setPositiveButton("Tandai selesai") { _, _ ->
                 val sisa = baris.filterIndexed { i, _ -> !dipilih[i] }
                 val jumlahHapus = baris.size - sisa.size
                 if (jumlahHapus > 0) {
-                    pref.edit().putString("note", sisa.joinToString("\n")).apply()
+                    catatSelesai(pref, baris.filterIndexed { i, _ -> dipilih[i] })
+                    // Baris yang tanggalnya sudah lewat tidak ikut dibuang
+                    val selesai = baris.filterIndexed { i, _ -> dipilih[i] }.toMutableList()
+                    val semua = pref.getString("note", AWAL).orEmpty().lines()
+                        .filterNot { selesai.remove(it.trim()) }
+                    pref.edit().putString("note", semua.joinToString("\n").trim()).apply()
                     segarkanWidget(this)
                     PengingatReceiver.jadwalkan(this)
-                    Toast.makeText(this, "$jumlahHapus tugas selesai dihapus", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "$jumlahHapus tugas selesai, tersimpan di riwayat", Toast.LENGTH_SHORT).show()
                 }
                 finish()
             }
